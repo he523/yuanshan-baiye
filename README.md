@@ -27,6 +27,8 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 
 > 背景音乐受浏览器自动播放策略限制，需要访客先点击一次「听风」才会响起；这是有意设计，不是故障。
 
+> 调试特效：开发模式下访问 `http://127.0.0.1:5177/?fxdebug=1`，画布会保留绘制缓冲，可在控制台用 `__snow3d.stats()` / `__ink.stats()` 查看粒子数、平均亮度与帧数，也方便截图分析。生产构建不暴露这些接口。
+
 推送 `main` 分支后，`.github/workflows/deploy.yml` 会自动执行 `npm ci && npm run build` 并发布 `dist/` 到 GitHub Pages；也可以在仓库的 Actions 页手动触发。首次使用需要在 **Settings → Pages → Build and deployment → Source** 里选择 **GitHub Actions**（仓库创建时已通过 API 帮你打开）。
 
 ---
@@ -49,15 +51,19 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 
 ## 三、技术要点
 
-- **Vite 8 + TypeScript 5.9，无运行时框架**：全站交互由约 15KB 的原生 TS 模块完成，没有 React/Vue 运行时开销。
+- **Vite 8 + TypeScript 5.9，无运行时框架**：核心交互由约 18KB 的原生 TS 模块完成，特效再按需加载独立 chunk，没有 React/Vue 运行时开销。
 - **现代 CSS**：CSS 变量与 `@property`、`color-mix()`、`clamp()`、`grid`/`subgrid` 思路、`clip-path`、容器查询、`scroll-behavior`、`writing-mode` 竖排、`text-wrap: pretty`。
 - **字体自托管 + 服务端子集**：Noto Serif SC 只打包页面真正用到的汉字，按 unicode-range 切成 5 个 woff2（合计约 250KB），浏览器只下载命中的分片；Cormorant Garamond 提供拉丁数字与斜体。全部本地加载，不请求 Google Fonts。
 - **图片自适应**：`<picture>` + `srcset`/`sizes`，移动端加载竖构图与更小尺寸；WebP 输出，整站图片约 2.5MB（音乐另计 2.3MB）。
 - **滚动编排**：IntersectionObserver 驱动 `data-reveal` 入场与章节指数；标题按字拆分入场；`requestAnimationFrame` 做轻量视差。
-- **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；雪 canvas 限制 DPR ≤ 1.75，离开视口或页面隐藏即停；音频 `preload="metadata"`，只在用户点击后才开始下载播放。
+- **WebGL2 双特效（零依赖）**：
+  - 首屏「雪霰」：16000 个 GPU 点精灵，顶点着色器内完成下落、横向摆动与景深呼吸；指针形成局部风场，滚动带来视差；DPR 上限 1.75、离开视口即暂停、`prefers-reduced-motion` 或省流量模式下不启动。
+  - 湖上引「墨雾」：Stable Fluids 求解器（128² 速度场、512² 染料场、18 次 Jacobi 压力迭代），叠加双涡旋流场、全局缓漂与 fbm 域扭曲，让墨色边缘自然破碎；指针划过会搅出涡流，点击则荡开一团墨。懒加载（临近视口才初始化）、离屏暂停。
+  - 两处特效共享 `src/modules/fx/gl.ts` 的极简 WebGL 工具层，动态 import 独立 chunk；无 WebGL2 时自动移除画布，回落到静态图与 2D 雪。
+- **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；特效画布限制 DPR 并随视口暂停，`saveData`/2G 网络直接跳过；音频 `preload="metadata"`，只在用户点击后才开始下载播放。
 - **可访问性**：跳至主内容链接、`aria-expanded`/`aria-selected`、灯箱焦点回归、`prefers-reduced-motion` 下关闭动画与雪、正文对比度按宣纸底校准。
 
-构建体积（未压缩）：CSS ≈ 59KB，JS ≈ 15KB，字体 ≈ 300KB，图片按需加载。
+构建体积（未压缩）：CSS ≈ 60KB，主 JS ≈ 18KB，特效 chunk ≈ 19KB（动态加载），字体 ≈ 250KB，图片按需加载。
 
 ---
 
@@ -69,7 +75,8 @@ yuanshan_web/
 ├─ src/
 │  ├─ main.ts                # 入口：装配各交互模块
 │  ├─ modules/               # audio / snow / reveal / header / tabs / weekly / roster / gallery / toast / util
-│  ├─ styles/                # base, chrome, hero, paper, craft, roster, records, gallery, join, motion, fonts
+│  │  └─ fx/                 # WebGL2：gl 工具层、snow3d 雪霰、ink 墨雾、懒加载入口
+│  ├─ styles/                # base, chrome, hero, paper, craft, roster, records, gallery, join, fx, motion, fonts
 │  └─ assets/                # 字体子集、纸纹、颗粒
 ├─ public/media/             # 所有图片、印章、favicon、og.jpg、bgm.mp3
 ├─ scripts/
@@ -156,3 +163,4 @@ npm run build
 - 灯箱使用原生 `<dialog>`，Esc 关闭由浏览器处理；合成键盘事件不会触发，真实按键正常。
 - 复制按钮优先使用 `document.execCommand("copy")`（在点击手势内执行，不弹权限提示），失败时才回退到 Clipboard API。
 - 站点按桌面与移动端两套构图优化；超宽屏（> 1920px）内容居中，不会拉伸图片。
+- 首屏雪霰与湖面墨雾是 WebGL2 增强：系统开启「减少动态效果」、浏览器不支持 WebGL2、或开启省流量模式时不会加载，页面自动回落到静态背景与 2D 雪，功能与内容不受影响。

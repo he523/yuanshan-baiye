@@ -20,6 +20,34 @@ initGallery();
 const canvas = $<HTMLCanvasElement>("[data-snow]");
 if (canvas) initSnow(canvas);
 
+function bootEffects(): void {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  if (connection?.saveData) return;
+  if (connection?.effectiveType && connection.effectiveType.endsWith("2g")) return;
+  import("./modules/fx")
+    .then(({ initEffects }) => initEffects())
+    .catch(() => {
+      /* WebGL is optional: the 2D snow and CSS layers stay in place. */
+    });
+}
+
+function scheduleEffects(): void {
+  if (document.readyState === "complete") {
+    const requestIdle = window.requestIdleCallback as
+      | ((callback: () => void, options?: { timeout: number }) => number)
+      | undefined;
+    if (requestIdle) requestIdle(bootEffects, { timeout: 1800 });
+    else window.setTimeout(bootEffects, 900);
+    return;
+  }
+  window.addEventListener("load", scheduleEffects, { once: true });
+}
+
+scheduleEffects();
+
 const clock = $<HTMLElement>("[data-clock]");
 if (clock) {
   const io = new IntersectionObserver((entries) => {
