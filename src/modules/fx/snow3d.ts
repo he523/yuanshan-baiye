@@ -84,6 +84,7 @@ export type Snow3DHandle = {
   count: number;
   dispose: () => void;
   setEnabled: (value: boolean) => void;
+  setCalm: (value: boolean) => void;
   stats: () => { avgAlpha: number; maxAlpha: number };
 };
 
@@ -97,7 +98,7 @@ export function initSnow3D(
   const program = createProgram(gl, VERTEX, FRAGMENT);
   if (!program) return null;
 
-  const calm = options.calm === true;
+  let calm = options.calm === true;
   const rect = canvas.getBoundingClientRect();
   const area = Math.max(1, rect.width * rect.height);
   const density = Math.min(1.25, Math.max(0.45, area / (1440 * 900)));
@@ -298,6 +299,12 @@ export function initSnow3D(
       enabled = value;
       if (value) start();
       else stop();
+    },
+    setCalm: (value: boolean) => {
+      calm = value;
+      gl.useProgram(program);
+      gl.uniform1f(u.calm, calm ? 1 : 0);
+      canvas.classList.toggle("is-calm", calm);
     },
     dispose: () => {
       stop();

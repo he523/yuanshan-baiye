@@ -43,7 +43,11 @@ function pauseSnow2D(): void {
   stopSnow2D = null;
 }
 
-type FxController = { pause: () => void; resume: () => void };
+type FxController = {
+  pause: () => void;
+  resume: () => void;
+  setCalm: (value: boolean) => void;
+};
 let fxController: FxController | null = null;
 let booting = false;
 let booted = false;
@@ -105,6 +109,7 @@ $$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
     startSnow2D();
     bootEffects();
     fxController?.resume();
+    fxController?.setCalm(isCalm(fxPref));
     showToast(isCalm(fxPref) ? "动效已开启 · 静缓模式" : "动效已开启");
   });
 });

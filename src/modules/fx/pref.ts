@@ -33,10 +33,9 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Reduced motion renders the same layers with fewer, slower particles
-    instead of hiding the site's signature effect. The switch only decides
-    whether the layers exist at all, so the calm look stays consistent
-    whether the visitor arrived with auto or with an explicit "on". */
+/** "auto" follows the system: reduced motion renders the same layers with
+    fewer, slower particles and a calm page turn. An explicit "on" is a
+    deliberate opt-in to the full motion, and "off" removes the layers. */
 export function isCalm(pref: FxPref): boolean {
-  return pref !== "off" && prefersReducedMotion();
+  return pref === "auto" && prefersReducedMotion();
 }

@@ -106,8 +106,8 @@
   font-size: clamp(16rem, 40vw, 30rem);
   line-height: 0.8;
   letter-spacing: -0.04em;
-  color: rgba(38, 32, 24, 0.045);
-  -webkit-text-stroke: 1.5px rgba(38, 32, 24, 0.22);
+  color: rgba(38, 32, 24, 0.06);
+  -webkit-text-stroke: 0;
   mix-blend-mode: multiply;
   transform: translateY(-50%);
   user-select: none;
@@ -259,6 +259,30 @@
     animation-duration: calc(var(--tide-dur) * 0.5) !important;
   }
   .tide.is-on .tide__ghost { animation: none !important; opacity: 0.85; }
+
+  /* An explicit "on" is a deliberate opt-in to the full turn, even when the
+     system asks for reduced motion. */
+  html[data-fx="on"] .tide.is-on[data-dir="down"] .tide__sheet {
+    animation: tide-rise var(--tide-dur) linear both !important;
+  }
+  html[data-fx="on"] .tide.is-on[data-dir="up"] .tide__sheet {
+    animation: tide-fall var(--tide-dur) linear both !important;
+  }
+  html[data-fx="on"] .tide .tide__rod { display: block !important; }
+  html[data-fx="on"] .tide.is-on .tide__idx,
+  html[data-fx="on"] .tide.is-on .tide__line,
+  html[data-fx="on"] .tide.is-on .tide__mark {
+    animation: tide-fade calc(var(--tide-dur) * 0.46) calc(var(--tide-dur) * 0.16) var(--ease-out) both !important;
+  }
+  html[data-fx="on"] .tide.is-on .tide__name {
+    animation: tide-name calc(var(--tide-dur) * 0.5) calc(var(--tide-dur) * 0.2) cubic-bezier(0.16, 1, 0.3, 1) both !important;
+  }
+  html[data-fx="on"] .tide.is-on .tide__seal {
+    animation: tide-stamp calc(var(--tide-dur) * 0.36) calc(var(--tide-dur) * 0.34) cubic-bezier(0.2, 0.9, 0.2, 1) both !important;
+  }
+  html[data-fx="on"] .tide.is-on .tide__ghost {
+    animation: tide-breathe var(--tide-dur) linear both !important;
+  }
 }
 @keyframes tide-calm {
   0% { opacity: 0; transform: translate3d(0, 3%, 0); }
@@ -295,8 +319,7 @@
     top: 47%;
     right: 4vw;
     font-size: 40vw;
-    opacity: 0.62;
-    -webkit-text-stroke-width: 1.2px;
+    opacity: 0.8;
   }
   .tide__mark {
     display: block;

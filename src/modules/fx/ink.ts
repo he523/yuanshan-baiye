@@ -187,6 +187,7 @@ type Uniforms = Record<string, WebGLUniformLocation | null>;
 export type InkHandle = {
   dispose: () => void;
   setEnabled: (value: boolean) => void;
+  setCalm: (value: boolean) => void;
   stats: () => { avgAlpha: number; maxAlpha: number; bright: number };
 };
 
@@ -199,7 +200,7 @@ export function initInk(
   if (!gl) return null;
   if (!gl.getExtension("EXT_color_buffer_float")) return null;
 
-  const calm = options.calm === true;
+  let calm = options.calm === true;
 
   const programs = {
     splat: createProgram(gl, VERTEX, SPLAT),
@@ -527,6 +528,10 @@ export function initInk(
       enabled = value;
       if (value) start();
       else stop();
+    },
+    setCalm: (value: boolean) => {
+      calm = value;
+      canvas.classList.toggle("is-calm", calm);
     },
     dispose: () => {
       stop();

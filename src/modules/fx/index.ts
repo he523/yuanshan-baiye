@@ -9,6 +9,7 @@ export type EffectsOptions = {
 export type EffectsController = {
   pause: () => void;
   resume: () => void;
+  setCalm: (value: boolean) => void;
 };
 
 /** Boot whichever layers this device can actually render. Each module owns its
@@ -16,7 +17,7 @@ export type EffectsController = {
     2D snow canvas) remain in place. The returned controller lets the page
     switch the layers off without tearing down the contexts. */
 export function initEffects(options: EffectsOptions = {}): EffectsController {
-  const calm = options.calm === true;
+  let calm = options.calm === true;
   let paused = false;
   let snow: Snow3DHandle | null = null;
   let ink: InkHandle | null = null;
@@ -40,6 +41,10 @@ export function initEffects(options: EffectsOptions = {}): EffectsController {
       resume: () => {
         paused = false;
         snow?.setEnabled(true);
+      },
+      setCalm: (value: boolean) => {
+        calm = value;
+        snow?.setCalm(value);
       },
     };
   }
@@ -77,6 +82,11 @@ export function initEffects(options: EffectsOptions = {}): EffectsController {
       paused = false;
       snow?.setEnabled(true);
       ink?.setEnabled(true);
+    },
+    setCalm: (value: boolean) => {
+      calm = value;
+      snow?.setCalm(value);
+      ink?.setCalm(value);
     },
   };
 }
