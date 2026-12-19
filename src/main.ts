@@ -35,15 +35,20 @@ function bootEffects(): void {
 }
 
 function scheduleEffects(): void {
-  if (document.readyState === "complete") {
+  const begin = () => {
     const requestIdle = window.requestIdleCallback as
       | ((callback: () => void, options?: { timeout: number }) => number)
       | undefined;
     if (requestIdle) requestIdle(bootEffects, { timeout: 1800 });
-    else window.setTimeout(bootEffects, 900);
-    return;
+    else window.setTimeout(bootEffects, 700);
+  };
+  // Start independently of the load event: a slow image or audio request
+  // must not keep the hero empty.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => window.setTimeout(begin, 350), { once: true });
+  } else {
+    window.setTimeout(begin, 350);
   }
-  window.addEventListener("load", scheduleEffects, { once: true });
 }
 
 scheduleEffects();

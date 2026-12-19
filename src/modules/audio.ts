@@ -12,17 +12,20 @@ class Ambience {
   private fadeFrame = 0;
   private listeners = new Set<Listener>();
   private started = false;
+  private errored = false;
 
   constructor() {
     this.el = new Audio();
-    this.el.src = SRC;
     this.el.loop = true;
-    this.el.preload = "metadata";
+    // Nothing is fetched until the visitor actually asks for sound.
+    this.el.preload = "none";
     this.el.volume = 0;
     this.el.addEventListener("error", () => {
+      this.errored = true;
       this.setEnabled(false);
-      showToast("背景音乐加载失败，请检查网络");
-    }, { once: true });
+      this.stop();
+      showToast("背景音乐加载失败，请检查网络后重试");
+    });
   }
 
   init(): void {
@@ -77,16 +80,32 @@ class Ambience {
   get isOn(): boolean { return this.enabled; }
 
   private async play(): Promise<void> {
+    this.ensureSrc();
+    this.errored = false;
+    if (this.el.readyState < 3) showToast("正在取音，请稍候…", 2400);
     try {
       await this.el.play();
+      if (!this.enabled) {
+        this.el.pause();
+        return;
+      }
       this.started = true;
       this.fadeTo(0.3, 1800);
       this.syncSession("playing");
       showToast("《Shenyang》— Kevin MacLeod · CC BY 3.0");
-    } catch {
+    } catch (err) {
+      if (this.errored) return;
       this.setEnabled(false);
-      showToast("浏览器拦截了自动播放，点一下「听风」再试");
+      const name = err instanceof DOMException ? err.name : "";
+      showToast(name === "NotAllowedError" ? "浏览器拦截了播放，再点一次「听风」" : "背景音乐暂时无法播放");
     }
+  }
+
+  private ensureSrc(): void {
+    if (this.el.getAttribute("src")) return;
+    this.errored = false;
+    this.el.src = SRC;
+    this.el.load();
   }
 
   private stop(): void {
