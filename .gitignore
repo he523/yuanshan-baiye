@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+.vite/
+*.tsbuildinfo
+
+# local working material (originals, QA shots, scraper scratch)
+_raw/
+_qa/
+_ego/
+
+# env & logs
+.env
+.env.*
+!.env.example
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

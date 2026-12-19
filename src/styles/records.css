@@ -1,0 +1,68 @@
+/* ============================================================
+   卷四 · 战功簿
+   ============================================================ */
+.records__intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; flex-wrap: wrap; }
+.records__intro .lead { max-width: 33em; color: rgba(241, 233, 218, 0.8); }
+.records__since { font-family: var(--font-en); font-size: 0.63rem; letter-spacing: 0.3em; color: rgba(241, 233, 218, 0.3); }
+
+.tally {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr;
+  margin-top: clamp(34px, 5vw, 56px);
+  border-top: 1px solid var(--line-ink);
+  border-bottom: 1px solid var(--line-ink);
+}
+.tally__item { padding: 22px 22px 22px 24px; border-left: 1px solid var(--line-ink-soft); }
+.tally__item:first-child { border-left: 0; padding-left: 0; }
+.tally__label { display: flex; align-items: baseline; gap: 9px; margin-bottom: 12px; font-size: 0.63rem; letter-spacing: 0.24em; color: rgba(241, 233, 218, 0.36); }
+.tally__label i { font-family: var(--font-en); font-style: normal; font-size: 0.51rem; letter-spacing: 0.2em; color: rgba(241, 233, 218, 0.22); }
+.tally__num { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-en); line-height: 1; color: var(--paper-100); }
+.tally__num b { font-size: clamp(2.5rem, 4.3vw, 4.1rem); font-weight: 400; letter-spacing: -0.02em; }
+.tally__num span { font-size: 1.45rem; color: var(--cinnabar-lit); }
+.tally__num .tally__hash { font-size: 1.35rem; color: var(--gold); opacity: 0.7; }
+.tally__unit { margin-left: 1px; font-family: var(--font-cn); font-size: 0.78rem; color: rgba(241, 233, 218, 0.48); }
+.tally__note { margin-top: 8px; font-size: 0.63rem; letter-spacing: 0.08em; color: rgba(241, 233, 218, 0.3); }
+
+.ledger { margin-top: clamp(38px, 5.2vw, 62px); border-top: 1px solid var(--line-ink); }
+.ledger__item {
+  display: grid;
+  grid-template-columns: 148px 42px minmax(0, 1fr);
+  gap: 26px;
+  padding: 30px 0;
+  border-bottom: 1px solid var(--line-ink-soft);
+  align-items: start;
+}
+.ledger__when b { display: block; font-family: var(--font-en); font-size: 1.32rem; font-weight: 400; letter-spacing: 0.06em; line-height: 1.2; color: var(--paper-100); }
+.ledger__when i { display: block; margin-top: 4px; font-style: normal; font-size: 0.65rem; letter-spacing: 0.28em; color: var(--gold); }
+.ledger__mark {
+  display: grid;
+  place-items: center;
+  width: 36px; height: 36px;
+  border: 1px solid rgba(193, 75, 54, 0.5);
+  font-size: 0.85rem;
+  color: var(--cinnabar-lit);
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+}
+.ledger__item:hover .ledger__mark { background: var(--cinnabar); border-color: var(--cinnabar); color: var(--paper-50); }
+.ledger__body h3 { margin-bottom: 8px; font-size: 1.16rem; letter-spacing: 0.08em; color: var(--paper-50); }
+.ledger__body p { max-width: 48em; font-size: 0.85rem; line-height: 2; color: rgba(241, 233, 218, 0.55); }
+.ledger__by { margin-top: 9px; font-size: 0.67rem; letter-spacing: 0.14em; color: rgba(199, 169, 123, 0.8); }
+.ledger__foot { margin-top: 34px; text-align: center; font-size: 0.75rem; letter-spacing: 0.3em; color: rgba(241, 233, 218, 0.4); }
+
+@media (max-width: 900px) {
+  .tally { grid-template-columns: 1fr 1fr; }
+  .tally__item { padding: 18px 16px 18px 18px; }
+  .tally__item:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .tally__item:nth-child(n + 3) { border-top: 1px solid var(--line-ink-soft); }
+}
+
+@media (max-width: 720px) {
+  .ledger__item { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 14px; padding: 24px 0; }
+  .ledger__when { grid-column: 1 / 3; display: flex; align-items: baseline; gap: 10px; }
+  .ledger__when b { font-size: 1.08rem; }
+  .ledger__when i { margin: 0; }
+  .ledger__mark { grid-column: 3; grid-row: 1; width: 30px; height: 30px; font-size: 0.76rem; }
+  .ledger__body { grid-column: 1 / -1; }
+  .ledger__body h3 { font-size: 1.05rem; }
+  .ledger__foot { font-size: 0.68rem; letter-spacing: 0.2em; }
+}

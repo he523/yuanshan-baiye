@@ -1,0 +1,40 @@
+/* ============================================================
+   motion · reveals · fallbacks
+   ============================================================ */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 1s var(--ease-out), transform 1.1s var(--ease-out);
+  transition-delay: calc(var(--d, 0) * 90ms);
+  will-change: opacity, transform;
+}
+[data-reveal].is-in { opacity: 1; transform: none; will-change: auto; }
+
+.no-js [data-reveal] { opacity: 1; transform: none; }
+.no-js .hero__title .ch,
+.no-js .chapter__title .ch { opacity: 1; transform: none; filter: none; }
+.no-js .hero [data-hero] { opacity: 1; transform: none; }
+
+/* paper grain/edge softening shared */
+.chapter--paper .chapter__title { text-wrap: balance; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-reveal] { opacity: 1; transform: none; }
+  .hero__bg img { transform: none; animation: none; }
+  .hero__title .ch, .chapter__title .ch { opacity: 1; transform: none; filter: none; }
+  .grain { animation: none; }
+  .hero__snow { display: none; }
+  .hero__cue i::after { animation: none; opacity: 0; }
+}
+
+@media print {
+  .head, .rail, .menu, .progress, .grain, .hero__snow, .hero__glow, .toast { display: none !important; }
+  .chapter { break-inside: avoid; }
+}

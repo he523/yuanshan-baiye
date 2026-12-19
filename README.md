@@ -1,0 +1,156 @@
+# 远山 · 燕云十六声百业同人站
+
+> 青山在远，行者将至。
+
+**在线地址：<https://he523.github.io/yuanshan-baiye/>** · 由 GitHub Actions 推送到 GitHub Pages。
+
+![远山首屏](docs/preview.jpg)
+
+「远山」是一个《燕云十六声》百业（公会）的同人展示站。整站以宣纸、墨色、朱砂与雪为视觉基调，用六卷叙事把百业玩法、同袍名册、战功、影集与入山方式串成一条从山脚走到山门的路径。
+
+参考站 `jianqiyingfengxue.top` 仅用于了解百业的常见信息结构；本站在信息编排、视觉语言和交互方式上全部重做。
+
+---
+
+## 一、快速开始
+
+```bash
+npm install       # 首次安装依赖
+npm run dev       # 开发服务器 http://127.0.0.1:5177
+npm run build     # 类型检查 + 生产构建，产物在 dist/
+npm run preview   # 预览构建产物 http://127.0.0.1:4173
+```
+
+要求 Node.js ≥ 20。构建产物是纯静态文件，可直接部署到任意静态托管（Nginx、Vercel、Netlify、OSS/COS 等）。`vite.config.ts` 中 `base: "./"`，因此部署在子目录（如 `/yuanshan/`）也能正常加载资源。
+
+> 背景音乐受浏览器自动播放策略限制，需要访客先点击一次「听风」才会响起；这是有意设计，不是故障。
+
+推送 `main` 分支后，`.github/workflows/deploy.yml` 会自动执行 `npm ci && npm run build` 并发布 `dist/` 到 GitHub Pages；也可以在仓库的 Actions 页手动触发。首次使用需要在 **Settings → Pages → Build and deployment → Source** 里选择 **GitHub Actions**（仓库创建时已通过 API 帮你打开）。
+
+---
+
+## 二、页面结构
+
+| 卷 | 章节 | 内容 |
+| --- | --- | --- |
+| 序 | `#hero` | 巨型「远山」标题、月山背景、竖卷合影、四项百业数据 |
+| 卷一 | `#mountgate` 山门 | 「山不过来」——百业是什么、三条约定的短句、关键数字 |
+| 卷二 | `#craft` 百业志 | 三个页签：百业战（50v50、时间轴、胜负判定、四个战位）、周课（12 项可勾选清单 + 环形进度 + 本地保存）、赛季（发财树养成四阶段） |
+| 间奏 | `.band--lake` 湖上引 | 雾湖双人对望的整幅引文 |
+| 卷三 | `#roster` 同袍录 | 16 位成员的竖排名册，按战职筛选，点开看一句自述与标签 |
+| 卷四 | `#records` 战功簿 | 四项总览数字 + 四条战报 |
+| 卷五 | `#gallery` 山中有影 | 10 张瀑布流影集，点击进入原生 `dialog` 灯箱（键盘 ← → / Esc） |
+| 卷六 | `#join` 山门常开 | 入山三步、集结时刻表、四条群规、复制百业名 |
+| 尾声 | `.closing` | 双人像大图与「风雪同途，山门常开」 |
+
+---
+
+## 三、技术要点
+
+- **Vite 8 + TypeScript 5.9，无运行时框架**：全站交互由约 15KB 的原生 TS 模块完成，没有 React/Vue 运行时开销。
+- **现代 CSS**：CSS 变量与 `@property`、`color-mix()`、`clamp()`、`grid`/`subgrid` 思路、`clip-path`、容器查询、`scroll-behavior`、`writing-mode` 竖排、`text-wrap: pretty`。
+- **字体自托管 + 服务端子集**：Noto Serif SC 只打包页面真正用到的汉字，按 unicode-range 切成 5 个 woff2（合计约 250KB），浏览器只下载命中的分片；Cormorant Garamond 提供拉丁数字与斜体。全部本地加载，不请求 Google Fonts。
+- **图片自适应**：`<picture>` + `srcset`/`sizes`，移动端加载竖构图与更小尺寸；WebP 输出，整站图片约 2.5MB（音乐另计 2.3MB）。
+- **滚动编排**：IntersectionObserver 驱动 `data-reveal` 入场与章节指数；标题按字拆分入场；`requestAnimationFrame` 做轻量视差。
+- **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；雪 canvas 限制 DPR ≤ 1.75，离开视口或页面隐藏即停；音频 `preload="metadata"`，只在用户点击后才开始下载播放。
+- **可访问性**：跳至主内容链接、`aria-expanded`/`aria-selected`、灯箱焦点回归、`prefers-reduced-motion` 下关闭动画与雪、正文对比度按宣纸底校准。
+
+构建体积（未压缩）：CSS ≈ 59KB，JS ≈ 15KB，字体 ≈ 300KB，图片按需加载。
+
+---
+
+## 四、目录
+
+```
+yuanshan_web/
+├─ index.html                # 全部内容与语义结构
+├─ src/
+│  ├─ main.ts                # 入口：装配各交互模块
+│  ├─ modules/               # audio / snow / reveal / header / tabs / weekly / roster / gallery / toast / util
+│  ├─ styles/                # base, chrome, hero, paper, craft, roster, records, gallery, join, motion, fonts
+│  └─ assets/                # 字体子集、纸纹、颗粒
+├─ public/media/             # 所有图片、印章、favicon、og.jpg、bgm.mp3
+├─ scripts/
+│  ├─ build-images.py        # 由 _raw 原图生成多尺寸 WebP、印章、OG 图
+│  └─ build-fonts.py         # 扫描页面文字，向 Google Fonts 请求子集并生成本地 fonts.css
+├─ _raw/                     # 原始素材（截图、音乐、用户图），不参与构建
+├─ _qa/                      # 验收截图与脚本，不参与构建
+└─ NOTES.md                  # 调研笔记（百业玩法、参考站结构）
+```
+
+---
+
+## 五、如何换成你们百业自己的内容
+
+### 1. 成员名册
+
+`index.html` 中 `#roster` 的 `<li class="member" data-role="war">` 共 16 条。每条包含：
+
+- `data-role`：`war`（输出）、`heal`（治疗）、`scout`（侦察）、`admin`（管理）、`other`（其他），与筛选按钮一一对应；
+- `.member__name` 竖排名；
+- `.member__role` 小字职位；
+- `.member__more` 里的自述与标签。
+
+直接增删 `<li>` 即可，筛选逻辑按 `data-role` 自动生效。**当前 16 人全部是示例数据，上线前请替换。**
+
+### 2. 战功与数字
+
+- `#records` 的 `.tally` 四项数字（`data-count` 控制滚动计数）；
+- `.ledger__item` 四条战报；
+- `#hero` 底部四项 meta；
+- `#mountgate` 的 facts。
+
+### 3. 图片
+
+把原图放进 `_raw/`，按 `scripts/build-images.py` 里的命名替换，然后：
+
+```bash
+python scripts/build-images.py
+```
+
+脚本依赖 Pillow（已在环境中）。它会重新生成 `public/media/` 下的 WebP、印章、favicon 与 `og.jpg`。
+
+当前图片来源：
+- `_raw/shot-01..09.jpg`：Steam 商店页公开截图；
+- `_raw/user-portrait.jpg`、`_raw/user-duo.jpg`：你提供的两张图。
+
+### 4. 背景音乐
+
+替换 `public/media/bgm.mp3` 即可，代码会自动读取时长。若要换曲，建议保持 44.1kHz / 128kbps 单声道或立体声 MP3，并在 `src/modules/audio.ts` 与页脚更新署名。
+
+当前曲目：**Shenyang — Kevin MacLeod**，CC BY 3.0。
+
+### 5. 文案
+
+全站文案都在 `index.html`，没有从 JSON/接口取数，改完直接构建即可。群规、入山步骤、集结时刻表均为示意，请按实际群情替换。
+
+### 6. 字体
+
+改动中文文案后，建议重新生成字体子集，否则新字会回退到系统字体：
+
+```bash
+python scripts/build-fonts.py
+npm run build
+```
+
+脚本会扫描 `index.html`、`src/**/*.ts`、`src/**/*.css` 里的全部字符，只保留 CJK 区段，再向 Google Fonts 逐块请求 woff2。
+
+---
+
+## 六、署名与版权
+
+- 背景音乐：`Shenyang` — Kevin MacLeod (incompetech.com)，Licensed under Creative Commons: By Attribution 3.0 License，http://creativecommons.org/licenses/by/3.0/（全文见 `LICENSES/CC-BY-3.0.txt`）
+- 字体：Noto Serif SC、Cormorant Garamond，SIL Open Font License 1.1（全文见 `LICENSES/`）
+- 游戏截图：来自《燕云十六声》Steam 商店页公开素材，版权归网易及原权利人所有
+- 用户提供图片：版权归提供者所有
+
+本站为玩家自制的同人展示页，与网易及《燕云十六声》官方无关。成员、战绩、群规与入山信息均为演示数据。若要公开上线，建议把游戏截图替换为你们自己拍摄的截图，或取得相应授权。
+
+---
+
+## 七、已知说明
+
+- 宽度 > 1080px 时导航直接展开，汉堡按钮隐藏，这是响应式设计而非失效。
+- 灯箱使用原生 `<dialog>`，Esc 关闭由浏览器处理；合成键盘事件不会触发，真实按键正常。
+- 复制按钮优先使用 `document.execCommand("copy")`（在点击手势内执行，不弹权限提示），失败时才回退到 Clipboard API。
+- 站点按桌面与移动端两套构图优化；超宽屏（> 1920px）内容居中，不会拉伸图片。
