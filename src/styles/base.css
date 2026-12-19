@@ -95,6 +95,7 @@ ul, ol { list-style: none; padding: 0; }
 h1, h2, h3, h4 { font-weight: 500; line-height: 1.3; letter-spacing: 0.03em; }
 p { text-wrap: pretty; }
 strong { font-weight: 700; }
+[hidden] { display: none !important; }
 
 ::selection { background: var(--cinnabar); color: var(--paper-50); }
 
@@ -106,6 +107,11 @@ strong { font-weight: 700; }
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover { background: #3a4242; }
+
+@media (max-width: 760px) {
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar { width: 0; height: 0; }
+}
 
 html.is-locked { overflow: hidden; }
 html.lightbox-open { overscroll-behavior: none; }

@@ -374,7 +374,7 @@
   <p class="band__hint" aria-hidden="true">移动指针 · 搅动湖雾</p>
 </section>
 
-<section class="chapter chapter--paper chapter--roster" id="roster" data-chapter>
+<section class="chapter chapter--paper chapter--roster" id="roster" data-chapter data-roster-root>
   <div class="layout">
     <header class="chapter__head">
       <p class="chapter__idx">卷三<span>CHAPTER III</span></p>
@@ -383,40 +383,205 @@
       <p class="chapter__side">名册不分高下 · 只记先后</p>
     </header>
 
+    <p class="lead roster__lead" data-reveal>远山的名册，由同袍自己写。写下兵器、造诣与一句签名；改页要本人密语，除名要用辞行句。人来人往，山门都记着。</p>
+
     <div class="roster__top">
-      <p class="lead" data-reveal>远山有六十八人。这里择要录下十六位，按入门先后排列——不按战力，也不按官职。</p>
-      <div class="roster__filters" role="group" aria-label="按职司筛选">
-        <button class="chip is-on" type="button" data-filter="all" aria-pressed="true">全部 <span>16</span></button>
-        <button class="chip" type="button" data-filter="war" aria-pressed="false">战阵 <span>5</span></button>
-        <button class="chip" type="button" data-filter="heal" aria-pressed="false">医者 <span>3</span></button>
-        <button class="chip" type="button" data-filter="scout" aria-pressed="false">探路 <span>3</span></button>
-        <button class="chip" type="button" data-filter="admin" aria-pressed="false">管事 <span>4</span></button>
-        <button class="chip" type="button" data-filter="other" aria-pressed="false">社众 <span>1</span></button>
+      <div class="roster__headline">
+        <h3 class="roster__title" data-reveal>在册的人</h3>
+        <p class="roster__state" data-roster-state aria-live="polite">正在取册…</p>
+      </div>
+      <div class="roster__actions">
+        <button class="pbtn pbtn--quiet" type="button" data-roster-retry hidden>再取一次</button>
+        <button class="pbtn" type="button" data-roster-add><span>登名入册</span><i aria-hidden="true">＋</i></button>
       </div>
     </div>
 
-    <div class="roster__legend" aria-hidden="true"><span>序</span><span>名</span><span>职司</span></div>
-    <ul class="roster" data-roster role="list">
-      <li class="member" data-role="war"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">01</span><span class="member__name">沈砚</span><span class="member__role">社主 · 指挥</span><span class="member__more"><span class="member__motto">刀要快，话要少，人要到。</span><span class="member__tags"><i>长刀</i><i>人墙</i></span></span></button></li>
-      <li class="member" data-role="admin"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">02</span><span class="member__name">顾长风</span><span class="member__role">副社主 · 管事</span><span class="member__more"><span class="member__motto">账要清，酒要温。</span><span class="member__tags"><i>重剑</i><i>调度</i></span></span></button></li>
-      <li class="member" data-role="heal"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">03</span><span class="member__name">白露</span><span class="member__role">医师</span><span class="member__more"><span class="member__motto">先救跑得慢的。</span><span class="member__tags"><i>医术</i><i>药炉</i></span></span></button></li>
-      <li class="member" data-role="war"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">04</span><span class="member__name">谢无咎</span><span class="member__role">战阵 · 诡圣</span><span class="member__more"><span class="member__motto">路是我埋的，别踩。</span><span class="member__tags"><i>机关</i><i>陷阱</i></span></span></button></li>
-      <li class="member" data-role="scout"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">05</span><span class="member__name">江停云</span><span class="member__role">探路</span><span class="member__more"><span class="member__motto">我先去看，你们再走。</span><span class="member__tags"><i>轻剑</i><i>轻功</i></span></span></button></li>
-      <li class="member" data-role="heal"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">06</span><span class="member__name">陆知雪</span><span class="member__role">医者</span><span class="member__more"><span class="member__motto">别逞强，坐下。</span><span class="member__tags"><i>医术</i><i>针</i></span></span></button></li>
-      <li class="member" data-role="admin"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">07</span><span class="member__name">温九</span><span class="member__role">管事 · 产业司</span><span class="member__more"><span class="member__motto">钱要花在刀刃上。</span><span class="member__tags"><i>商路</i><i>产能</i></span></span></button></li>
-      <li class="member" data-role="war"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">08</span><span class="member__name">阿箬</span><span class="member__role">战阵 · 陷阱小队</span><span class="member__more"><span class="member__motto">拆得比埋得快。</span><span class="member__tags"><i>弓弩</i><i>拆雷</i></span></span></button></li>
-      <li class="member" data-role="war"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">09</span><span class="member__name">秦照</span><span class="member__role">战阵 · 指挥官</span><span class="member__more"><span class="member__motto">跟我走，别回头。</span><span class="member__tags"><i>长枪</i><i>人墙</i></span></span></button></li>
-      <li class="member" data-role="scout"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">10</span><span class="member__name">叶青崖</span><span class="member__role">探路</span><span class="member__more"><span class="member__motto">山里有路，只是不好走。</span><span class="member__tags"><i>双刀</i><i>轻功</i></span></span></button></li>
-      <li class="member" data-role="heal"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">11</span><span class="member__name">许棠</span><span class="member__role">医者</span><span class="member__more"><span class="member__motto">药苦，命甜。</span><span class="member__tags"><i>医术</i><i>解毒</i></span></span></button></li>
-      <li class="member" data-role="war"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">12</span><span class="member__name">裴照夜</span><span class="member__role">战阵</span><span class="member__more"><span class="member__motto">夜长，刀短。</span><span class="member__tags"><i>长刀</i><i>突进</i></span></span></button></li>
-      <li class="member" data-role="admin"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">13</span><span class="member__name">小满</span><span class="member__role">管事 · 账房</span><span class="member__more"><span class="member__motto">短陌钱也是钱。</span><span class="member__tags"><i>账目</i><i>货运</i></span></span></button></li>
-      <li class="member" data-role="scout"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">14</span><span class="member__name">闻人渡</span><span class="member__role">探路</span><span class="member__more"><span class="member__motto">过河先看水。</span><span class="member__tags"><i>长枪</i><i>渡水</i></span></span></button></li>
-      <li class="member" data-role="admin"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">15</span><span class="member__name">苏合</span><span class="member__role">管事 · 迎客</span><span class="member__more"><span class="member__motto">来了就是客。</span><span class="member__tags"><i>文书</i><i>接待</i></span></span></button></li>
-      <li class="member" data-role="other"><button class="member__btn" type="button" aria-expanded="false"><span class="member__no">16</span><span class="member__name">灰先生</span><span class="member__role">社众 · 夜猫</span><span class="member__more"><span class="member__motto">打不过就钓会儿鱼。</span><span class="member__tags"><i>钓鱼</i><i>闲聊</i></span></span></button></li>
-    </ul>
-    <p class="roster__foot">名册为示意，正式上线时替换为真实同袍。<span>完整名册见群公告。</span></p>
+    <p class="roster__notice" data-roster-notice role="status" hidden></p>
+
+    <div class="roster__filters" role="group" aria-label="按常玩筛选" data-roster-filters></div>
+
+    <ul class="roster" data-roster role="list" aria-label="同袍名册"></ul>
+
+    <div class="roster__empty" data-roster-empty hidden>
+      <span class="roster__empty-mark" data-empty-mark aria-hidden="true">待</span>
+      <h3 data-empty-title>名册还是空的</h3>
+      <p data-empty-text>第一笔由谁写？</p>
+      <button class="pbtn" type="button" data-empty-add>登记第一笔</button>
+    </div>
+
+    <div class="roster__foot">
+      <span data-roster-mode>名册同步中</span>
+      <span>密语只存哈希 · 形象照随页加载</span>
+    </div>
   </div>
 </section>
+
+<dialog class="mdialog" data-member-dialog aria-labelledby="member-name">
+  <button class="mdialog__close" type="button" data-member-close aria-label="合上名册">×</button>
+  <div class="mdialog__sheet">
+    <div class="mdialog__side">
+      <figure class="mdialog__portrait" data-member-portrait></figure>
+      <div class="mdialog__stamp">
+        <span class="mdialog__no" data-member-no>NO. 00</span>
+        <span class="mdialog__joined" data-member-joined>入伙未录</span>
+      </div>
+    </div>
+    <div class="mdialog__body">
+      <p class="mdialog__kicker"><span data-member-role>社众</span><span data-member-weapon>兵器未录</span></p>
+      <h2 class="mdialog__name" id="member-name" data-member-name>同袍</h2>
+      <p class="mdialog__motto" data-member-motto></p>
+      <dl class="mdialog__stats">
+        <div><dt>武学造诣</dt><dd data-member-power>未录</dd></div>
+        <div><dt>探索造诣</dt><dd data-member-explore>未录</dd></div>
+      </dl>
+      <div class="mdialog__tags" data-member-tags></div>
+      <p class="mdialog__meta" data-member-meta></p>
+      <div class="mdialog__actions">
+        <button class="pbtn pbtn--quiet" type="button" data-member-edit>改这一页</button>
+        <button class="pbtn pbtn--danger" type="button" data-member-remove>除名</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="mdialog mdialog--form" data-member-form-dialog aria-labelledby="form-title">
+  <button class="mdialog__close" type="button" data-form-close aria-label="关闭">×</button>
+  <div class="mdialog__sheet mdialog__sheet--form">
+    <header class="mform__head">
+      <p class="mform__kicker" data-form-kicker>同袍录 · 新页</p>
+      <h2 class="mform__title" id="form-title" data-form-title>登记入册</h2>
+      <p class="mform__note">写下的字会出现在名册上，请用同袍认得的名字。</p>
+    </header>
+    <form class="mform" data-member-form novalidate>
+      <div class="mform__grid">
+        <label class="field field--span">
+          <span class="field__label">角色名<em>必填</em></span>
+          <input type="text" name="name" maxlength="16" autocomplete="off" placeholder="游戏内角色名" required />
+        </label>
+        <label class="field">
+          <span class="field__label">百业职位</span>
+          <select name="role">
+            <option value="社众" selected>社众</option>
+            <option value="执事">执事</option>
+            <option value="副社主">副社主</option>
+            <option value="社主">社主</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">主修兵器</span>
+          <input type="text" name="weapon" maxlength="12" list="weapon-list" placeholder="剑 / 唐横刀 / 扇…" />
+        </label>
+        <label class="field">
+          <span class="field__label">武学造诣</span>
+          <input type="number" name="power" min="0" max="99999" step="1" inputmode="numeric" placeholder="0" />
+        </label>
+        <label class="field">
+          <span class="field__label">探索造诣</span>
+          <input type="number" name="explore" min="0" max="99999" step="1" inputmode="numeric" placeholder="0" />
+        </label>
+        <label class="field">
+          <span class="field__label">常在线</span>
+          <select name="online">
+            <option value="">不说</option>
+            <option>白日</option>
+            <option>傍晚</option>
+            <option>深夜</option>
+            <option>周末</option>
+            <option>不定</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">入伙年月</span>
+          <input type="month" name="joined" />
+        </label>
+        <label class="field field--span">
+          <span class="field__label">江湖签名<em>40 字以内</em></span>
+          <textarea name="motto" rows="2" maxlength="40" placeholder="一句话，让同袍记住你。"></textarea>
+        </label>
+        <div class="field field--span">
+          <span class="field__label">常玩的玩法<em>至少一项</em></span>
+          <div class="picks">
+            <label class="pick"><input type="checkbox" name="playstyle" value="百业战" /><span>百业战</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="首领挑战" /><span>首领挑战</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="探索收集" /><span>探索收集</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="闲趣生活" /><span>闲趣生活</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="货运经营" /><span>货运经营</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="拍照游历" /><span>拍照游历</span></label>
+          </div>
+        </div>
+        <div class="field field--span">
+          <span class="field__label">形象照<em>可选 · 自动压缩</em></span>
+          <div class="upload">
+            <figure class="upload__preview" data-portrait-preview></figure>
+            <div class="upload__ctrl">
+              <input type="file" accept="image/*" data-portrait-file hidden />
+              <button class="pbtn pbtn--quiet" type="button" data-portrait-pick>选一张</button>
+              <button class="pbtn pbtn--quiet" type="button" data-portrait-clear hidden>撤下</button>
+              <p class="upload__hint">会压到 900px 以内再上传，不存原图。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mform__divider"><span>本人凭据</span></div>
+      <label class="field">
+        <span class="field__label" data-code-label>设置本人密语</span>
+        <input type="password" name="code" minlength="6" maxlength="32" autocomplete="new-password" placeholder="6–32 位，只有你知道" required />
+      </label>
+      <label class="field" data-confirm-row>
+        <span class="field__label">再输一次</span>
+        <input type="password" name="code2" minlength="6" maxlength="32" autocomplete="new-password" placeholder="确认密语" />
+      </label>
+      <label class="field" data-guild-row>
+        <span class="field__label">百业暗号<em>若社主已设置</em></span>
+        <input type="text" name="guild" maxlength="24" autocomplete="off" placeholder="没有设置可留空" />
+      </label>
+      <p class="mform__notice" data-form-notice hidden></p>
+      <p class="mform__error" data-form-error role="alert"></p>
+      <div class="mform__actions">
+        <button class="pbtn pbtn--quiet" type="button" data-form-cancel>先不写</button>
+        <button class="pbtn" type="submit" data-form-submit>写入名册</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog class="mdialog mdialog--narrow" data-member-delete-dialog aria-labelledby="delete-title">
+  <button class="mdialog__close" type="button" data-delete-cancel aria-label="关闭">×</button>
+  <form class="mdialog__sheet mdialog__sheet--narrow" data-delete-form>
+    <p class="mform__kicker">同袍录 · 除名</p>
+    <h2 class="mform__title" id="delete-title">送别「<span data-delete-name></span>」</h2>
+    <p class="delete__warning">除名后这一页从名册上撤下，不能撤销。若只是暂离，改一改签名就好。</p>
+    <label class="field">
+      <span class="field__label">一字不差地抄下辞行句</span>
+      <input type="text" data-delete-phrase autocomplete="off" placeholder="江湖路远，有缘再见" aria-describedby="delete-match" />
+      <span class="delete__match" id="delete-match" data-delete-match aria-live="polite">还差一点</span>
+    </label>
+    <label class="field">
+      <span class="field__label">本人密语</span>
+      <input type="password" data-delete-code autocomplete="current-password" placeholder="只有你知道" />
+    </label>
+    <p class="mform__error" data-delete-error role="alert"></p>
+    <div class="mform__actions">
+      <button class="pbtn pbtn--quiet" type="button" data-delete-cancel>再想想</button>
+      <button class="pbtn pbtn--danger" type="submit" data-delete-confirm disabled>确认除名</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="weapon-list">
+  <option value="剑"></option>
+  <option value="双刀"></option>
+  <option value="枪"></option>
+  <option value="陌刀"></option>
+  <option value="绳镖"></option>
+  <option value="扇"></option>
+  <option value="伞"></option>
+  <option value="唐横刀"></option>
+  <option value="手甲"></option>
+  <option value="舞绫鼓"></option>
+</datalist>
+
 
 
 <section class="chapter chapter--ink chapter--records" id="records" data-chapter>

@@ -1,0 +1,5 @@
+{
+  "supabaseUrl": "",
+  "supabaseAnonKey": "",
+  "note": "填入 Supabase Project URL 与 anon public key 后重新部署；步骤见 docs/DATABASE.md。留空时本站展示只读示例名册。"
+}

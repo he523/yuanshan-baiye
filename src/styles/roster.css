@@ -1,12 +1,50 @@
 /* ============================================================
    卷三 · 同袍录
    ============================================================ */
-.roster__top {
-  display: block;
-  margin-bottom: 28px;
+.roster__lead {
+  max-width: 42em;
+  margin: 0 0 clamp(28px, 3.4vw, 44px);
+  text-wrap: pretty;
 }
-.roster__top .lead { max-width: 35em; text-wrap: balance; }
-.roster__filters { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 24px; }
+.roster__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.roster__headline { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.roster__title {
+  font-size: clamp(1.32rem, 1.8vw, 1.72rem);
+  font-weight: 500;
+  letter-spacing: 0.18em;
+}
+.roster__title::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 12px;
+  background: var(--cinnabar);
+  transform: translateY(-0.16em) rotate(45deg);
+}
+.roster__state {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+.roster__actions { display: flex; align-items: center; gap: 9px; flex: none; }
+.roster__notice {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--gold);
+  background: rgba(199, 169, 123, 0.14);
+  font-size: 0.78rem;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  color: var(--ink-text);
+}
+.roster__filters { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 16px; }
 .chip {
   display: inline-flex;
   align-items: baseline;
@@ -26,8 +64,21 @@
 .roster__legend { display: none; }
 
 .roster { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; }
+.roster.is-loading { pointer-events: none; }
 .member { min-width: 0; }
 .member[hidden] { display: none; }
+.member--ghost .member__ghost {
+  height: 238px;
+  border: 1px solid var(--line-paper);
+  background:
+    linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.42) 42%, transparent 64%) 0 0 / 220% 100% no-repeat,
+    rgba(255, 255, 255, 0.16);
+  animation: roster-shimmer 1.5s linear infinite;
+}
+@keyframes roster-shimmer {
+  from { background-position: 140% 0, 0 0; }
+  to { background-position: -60% 0, 0 0; }
+}
 .member__btn {
   position: relative;
   display: flex;
@@ -108,21 +159,57 @@
 }
 .roster__foot span { opacity: 0.75; }
 
+.roster__empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(42px, 6vw, 76px) 24px;
+  border: 1px dashed rgba(30, 27, 22, 0.22);
+  background: rgba(255, 255, 255, 0.14);
+  text-align: center;
+}
+.roster__empty-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border: 1px solid var(--cinnabar);
+  color: var(--cinnabar);
+  font-size: 1.9rem;
+  line-height: 1;
+  transform: rotate(-3deg);
+}
+.roster__empty h3 { font-size: 1.18rem; font-weight: 500; letter-spacing: 0.14em; }
+.roster__empty p {
+  max-width: 30em;
+  font-size: 0.84rem;
+  line-height: 1.9;
+  color: var(--ink-faint);
+  text-wrap: pretty;
+}
+.roster__empty .pbtn { margin-top: 8px; }
+
 @media (max-width: 1180px) {
   .roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .member--ghost .member__ghost { height: 238px; }
 }
 @media (max-width: 760px) {
   .roster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
   .member__btn { height: 206px; }
+  .member--ghost .member__ghost { height: 206px; }
   .member__name { font-size: 1.06rem; letter-spacing: 0.16em; }
   .member__role { font-size: 0.56rem; white-space: normal; }
-  .roster__top { gap: 20px; }
+  .roster__top { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .roster__actions { width: 100%; justify-content: flex-end; }
 }
 @media (max-width: 520px) {
   .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .member__btn { height: 172px; padding: 14px 8px; }
+  .member--ghost .member__ghost { height: 172px; }
   .member__name { font-size: 1.02rem; }
   .member__more { padding: 32px 8px 10px; }
   .member__motto { font-size: 0.64rem; }
   .chip { padding: 6px 10px; font-size: 0.7rem; }
+  .roster__actions .pbtn { flex: 1; }
 }

@@ -11,6 +11,7 @@ dist/
 _raw/
 _qa/
 _ego/
+_tmp/
 
 # env & logs
 .env

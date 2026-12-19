@@ -1,0 +1,286 @@
+-- ============================================================
+-- 远山 · 同袍录 / Supabase schema
+-- 在 Supabase 控制台 → SQL Editor 里整段执行一次即可。
+-- 公开读取只开放展示字段；写入只经过三个 security definer 函数。
+-- ============================================================
+
+create extension if not exists pgcrypto with schema extensions;
+
+-- 名册
+create table if not exists public.members (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null,
+  role        text not null default '社众',
+  weapon      text not null default '',
+  power       integer not null default 0,
+  explore     integer not null default 0,
+  playstyle   text[] not null default '{}',
+  online      text not null default '',
+  joined      text not null default '',
+  motto       text not null default '',
+  portrait    text,
+  code_hash   text not null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create unique index if not exists members_name_key on public.members (lower(btrim(name)));
+create index if not exists members_created_idx on public.members (created_at);
+
+-- 百业暗号（只存哈希；没有这一行时，登记不需要暗号）
+create table if not exists public.app_config (
+  key   text primary key,
+  value text not null
+);
+
+alter table public.members enable row level security;
+alter table public.app_config enable row level security;
+
+drop policy if exists members_read on public.members;
+create policy members_read on public.members
+  for select to anon, authenticated using (true);
+
+-- 先把默认权限全部收回，再只给展示列；code_hash 永远不会出现在 API 响应里。
+revoke all on table public.members from anon, authenticated;
+grant select (id, name, role, weapon, power, explore, playstyle, online, joined, motto, portrait, created_at, updated_at)
+  on public.members to anon, authenticated;
+
+revoke all on table public.app_config from anon, authenticated;
+
+-- ------------------------------------------------------------
+-- 校验：创建时检查全部字段，更新时只检查出现的字段
+-- ------------------------------------------------------------
+create or replace function public.member_check(p jsonb, p_partial boolean)
+returns void
+language plpgsql
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_text text;
+  v_num  numeric;
+begin
+  if (not p_partial) or p ? 'name' then
+    v_text := btrim(coalesce(p->>'name', ''));
+    if char_length(v_text) < 1 or char_length(v_text) > 16 then
+      raise exception 'BAD_NAME';
+    end if;
+  end if;
+
+  if (not p_partial) or p ? 'role' then
+    v_text := coalesce(p->>'role', '社众');
+    if v_text not in ('社主', '副社主', '执事', '社众') then
+      raise exception 'BAD_ROLE';
+    end if;
+  end if;
+
+  if p ? 'weapon' and char_length(coalesce(p->>'weapon', '')) > 12 then
+    raise exception 'BAD_WEAPON';
+  end if;
+
+  if p ? 'power' then
+    if jsonb_typeof(p->'power') <> 'number' then raise exception 'BAD_NUMBER'; end if;
+    v_num := (p->>'power')::numeric;
+    if v_num < 0 or v_num > 99999 then raise exception 'BAD_NUMBER'; end if;
+  end if;
+  if p ? 'explore' then
+    if jsonb_typeof(p->'explore') <> 'number' then raise exception 'BAD_NUMBER'; end if;
+    v_num := (p->>'explore')::numeric;
+    if v_num < 0 or v_num > 99999 then raise exception 'BAD_NUMBER'; end if;
+  end if;
+
+  if p ? 'playstyle' then
+    if jsonb_typeof(p->'playstyle') <> 'array' then raise exception 'BAD_PLAYSTYLE'; end if;
+    if exists (
+      select 1 from jsonb_array_elements_text(p->'playstyle') as t(v)
+      where v not in ('百业战', '首领挑战', '探索收集', '闲趣生活', '货运经营', '拍照游历')
+    ) then raise exception 'BAD_PLAYSTYLE'; end if;
+    if jsonb_array_length(p->'playstyle') > 6 then raise exception 'BAD_PLAYSTYLE'; end if;
+  end if;
+
+  if p ? 'online' and char_length(coalesce(p->>'online', '')) > 12 then
+    raise exception 'BAD_ONLINE';
+  end if;
+
+  if p ? 'joined' then
+    v_text := btrim(coalesce(p->>'joined', ''));
+    if v_text <> '' and v_text !~ '^[0-9]{4}-(0[1-9]|1[0-2])$' then
+      raise exception 'BAD_JOINED';
+    end if;
+  end if;
+
+  if p ? 'motto' and char_length(coalesce(p->>'motto', '')) > 40 then
+    raise exception 'BAD_MOTTO';
+  end if;
+
+  if p ? 'portrait' then
+    v_text := nullif(p->>'portrait', '');
+    if v_text is not null then
+      if char_length(v_text) > 300000 then raise exception 'BAD_PORTRAIT'; end if;
+      if v_text !~ '^data:image/(webp|jpeg|png);base64,' then raise exception 'BAD_PORTRAIT'; end if;
+    end if;
+  end if;
+end $$;
+
+-- ------------------------------------------------------------
+-- 登记：可选百业暗号 + 本人密语（bcrypt）
+-- ------------------------------------------------------------
+create or replace function public.member_create(
+  p_payload jsonb,
+  p_code text,
+  p_guild_code text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_id uuid;
+  v_gate text;
+  v_count integer;
+  v_portrait text;
+  v_play text[];
+begin
+  if p_code is null or char_length(p_code) < 6 or char_length(p_code) > 32 then
+    raise exception 'BAD_CODE_FORMAT';
+  end if;
+
+  select value into v_gate from public.app_config where key = 'guild_code_hash';
+  if v_gate is not null and v_gate <> '' then
+    if p_guild_code is null or btrim(p_guild_code) = '' or extensions.crypt(btrim(p_guild_code), v_gate) <> v_gate then
+      perform pg_sleep(0.4);
+      raise exception 'BAD_GUILD_CODE';
+    end if;
+  end if;
+
+  perform public.member_check(p_payload, false);
+
+  select count(*) into v_count from public.members;
+  if v_count >= 200 then raise exception 'ROSTER_FULL'; end if;
+
+  select coalesce(array_agg(v), '{}') into v_play
+    from jsonb_array_elements_text(coalesce(p_payload->'playstyle', '[]'::jsonb)) as t(v);
+  v_portrait := nullif(p_payload->>'portrait', '');
+
+  begin
+    insert into public.members (name, role, weapon, power, explore, playstyle, online, joined, motto, portrait, code_hash)
+    values (
+      btrim(p_payload->>'name'),
+      coalesce(p_payload->>'role', '社众'),
+      coalesce(p_payload->>'weapon', ''),
+      coalesce((p_payload->>'power')::integer, 0),
+      coalesce((p_payload->>'explore')::integer, 0),
+      v_play,
+      coalesce(p_payload->>'online', ''),
+      btrim(coalesce(p_payload->>'joined', '')),
+      coalesce(p_payload->>'motto', ''),
+      v_portrait,
+      extensions.crypt(p_code, extensions.gen_salt('bf', 10))
+    )
+    returning id into v_id;
+  exception when unique_violation then
+    raise exception 'NAME_TAKEN';
+  end;
+
+  return v_id;
+end $$;
+
+-- ------------------------------------------------------------
+-- 改页：只认本人密语；只改出现的字段；portrait 传空串表示撤下
+-- ------------------------------------------------------------
+create or replace function public.member_update(
+  p_id uuid,
+  p_payload jsonb,
+  p_code text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_hash text;
+begin
+  select code_hash into v_hash from public.members where id = p_id;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if p_code is null or extensions.crypt(p_code, v_hash) <> v_hash then
+    perform pg_sleep(0.4);
+    raise exception 'BAD_CODE';
+  end if;
+
+  perform public.member_check(p_payload, true);
+
+  begin
+    update public.members set
+      name      = case when p_payload ? 'name'      then btrim(p_payload->>'name') else name end,
+      role      = case when p_payload ? 'role'      then p_payload->>'role' else role end,
+      weapon    = case when p_payload ? 'weapon'    then coalesce(p_payload->>'weapon', '') else weapon end,
+      power     = case when p_payload ? 'power'     then (p_payload->>'power')::integer else power end,
+      explore   = case when p_payload ? 'explore'   then (p_payload->>'explore')::integer else explore end,
+      playstyle = case when p_payload ? 'playstyle' then (
+                    select coalesce(array_agg(v), '{}')
+                    from jsonb_array_elements_text(p_payload->'playstyle') as t(v)) else playstyle end,
+      online    = case when p_payload ? 'online'    then coalesce(p_payload->>'online', '') else online end,
+      joined    = case when p_payload ? 'joined'    then btrim(coalesce(p_payload->>'joined', '')) else joined end,
+      motto     = case when p_payload ? 'motto'     then coalesce(p_payload->>'motto', '') else motto end,
+      portrait  = case when p_payload ? 'portrait'  then nullif(p_payload->>'portrait', '') else portrait end,
+      updated_at = now()
+    where id = p_id;
+  exception when unique_violation then
+    raise exception 'NAME_TAKEN';
+  end;
+
+  return true;
+end $$;
+
+-- ------------------------------------------------------------
+-- 除名：本人密语 + 校验句必须完全一致
+-- ------------------------------------------------------------
+create or replace function public.member_delete(
+  p_id uuid,
+  p_code text,
+  p_phrase text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $$
+declare
+  v_hash text;
+begin
+  if btrim(coalesce(p_phrase, '')) <> '江湖路远，有缘再见' then
+    raise exception 'BAD_PHRASE';
+  end if;
+
+  select code_hash into v_hash from public.members where id = p_id;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  if p_code is null or extensions.crypt(p_code, v_hash) <> v_hash then
+    perform pg_sleep(0.4);
+    raise exception 'BAD_CODE';
+  end if;
+
+  delete from public.members where id = p_id;
+end $$;
+
+-- 只允许前台调用这三个入口；内部校验函数不对外。
+revoke all on function public.member_check(jsonb, boolean) from public, anon, authenticated;
+revoke all on function public.member_create(jsonb, text, text) from public, anon, authenticated;
+revoke all on function public.member_update(uuid, jsonb, text) from public, anon, authenticated;
+revoke all on function public.member_delete(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.member_create(jsonb, text, text) to anon, authenticated;
+grant execute on function public.member_update(uuid, jsonb, text) to anon, authenticated;
+grant execute on function public.member_delete(uuid, text, text) to anon, authenticated;
+
+-- ------------------------------------------------------------
+-- 可选：设置百业暗号。把「远山」换成你们的暗号后执行。
+-- ------------------------------------------------------------
+-- insert into public.app_config (key, value)
+-- values ('guild_code_hash', extensions.crypt('远山', extensions.gen_salt('bf', 10)))
+-- on conflict (key) do update set value = excluded.value;
+
+-- 可选：撤掉暗号
+-- delete from public.app_config where key = 'guild_code_hash';
+
+comment on table public.members is '远山百业 · 同袍录；写入只经 member_create / member_update / member_delete';
+comment on column public.members.code_hash is '本人密语 bcrypt 哈希，永不下发给前端';
