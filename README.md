@@ -2,7 +2,9 @@
 
 > 青山在远，行者将至。
 
-**在线地址：<https://he523.github.io/yuanshan-baiye/>** · 由 GitHub Actions 推送到 GitHub Pages。
+**在线地址：<https://he523.github.io/yuanshan-baiye/>** · **仓库：<https://github.com/he523/yuanshan-baiye>**
+
+[![Deploy to GitHub Pages](https://github.com/he523/yuanshan-baiye/actions/workflows/deploy.yml/badge.svg)](https://github.com/he523/yuanshan-baiye/actions/workflows/deploy.yml)
 
 ![远山首屏](docs/preview.jpg)
 
