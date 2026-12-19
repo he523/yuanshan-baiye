@@ -1,5 +1,4 @@
 import { createProgram, fitCanvas, getGL, isDev } from "./gl";
-import { prefersReducedMotion } from "../util";
 
 /* A GPU snowfield: every flake lives in 3D, drifts with its own wind, and
    reacts to the cursor. Depth drives size, brightness and parallax, which is
@@ -17,6 +16,7 @@ uniform vec2 uMouse;
 uniform float uAspect;
 uniform float uDpr;
 uniform float uScroll;
+uniform float uCalm;
 
 out vec3 vColor;
 out float vAlpha;
@@ -27,21 +27,21 @@ const float TAU = 6.28318530718;
 void main() {
   vec3 p = aPos;
 
-  float fall = 0.42 + aSeed.x * 1.15;
+  float fall = (0.42 + aSeed.x * 1.15) * mix(1.0, 0.6, uCalm);
   p.y = mod(p.y - uTime * fall + 11.0, 22.0) - 11.0;
-  p.x += sin(uTime * (0.22 + aSeed.y * 0.4) + aSeed.z * TAU) * (0.4 + aSeed.z * 1.2);
+  p.x += sin(uTime * (0.22 + aSeed.y * 0.4) + aSeed.z * TAU) * (0.4 + aSeed.z * 1.2) * mix(1.0, 0.65, uCalm);
   p.z += cos(uTime * 0.16 + aSeed.y * TAU) * 0.45;
 
   vec2 pointer = uMouse * vec2(uAspect * 8.0, 4.4);
   vec2 delta = p.xy - pointer;
   float dist = length(delta) + 0.0001;
-  float gust = exp(-dist * dist * 0.075) * 1.8;
+  float gust = exp(-dist * dist * 0.075) * 1.8 * mix(1.0, 0.35, uCalm);
   p.xy += (delta / dist) * gust;
 
   float nearK = 1.0 - clamp((p.z + 26.0) / 28.0, 0.0, 1.0);
-  p.x += uMouse.x * (0.35 + nearK * 1.5);
-  p.y += uMouse.y * (0.2 + nearK * 0.8);
-  p.y += uScroll * (1.4 + aSeed.z * 2.2);
+  p.x += uMouse.x * (0.35 + nearK * 1.5) * mix(1.0, 0.45, uCalm);
+  p.y += uMouse.y * (0.2 + nearK * 0.8) * mix(1.0, 0.45, uCalm);
+  p.y += uScroll * (1.4 + aSeed.z * 2.2) * mix(1.0, 0.5, uCalm);
 
   float depth = 16.0 - p.z;
   float tanHalf = 0.4663;
@@ -54,7 +54,8 @@ void main() {
   float warm = step(0.92, aSeed.y);
   vColor = mix(vec3(0.82, 0.89, 1.0), vec3(1.0, 0.85, 0.64), warm);
 
-  float twinkle = 0.5 + 0.5 * sin(uTime * (0.7 + aSeed.x * 1.6) + aSeed.z * 21.0);
+  float twinkleRaw = 0.5 + 0.5 * sin(uTime * (0.7 + aSeed.x * 1.6) + aSeed.z * 21.0);
+  float twinkle = mix(twinkleRaw, 0.35 + 0.4 * twinkleRaw, uCalm);
   vAlpha = smoothstep(38.0, 9.0, depth) * (0.3 + 0.52 * aSeed.z) * twinkle;
   vSoft = smoothstep(4.0, 22.0, size);
 }
@@ -82,20 +83,26 @@ void main() {
 export type Snow3DHandle = {
   count: number;
   dispose: () => void;
+  setEnabled: (value: boolean) => void;
   stats: () => { avgAlpha: number; maxAlpha: number };
 };
 
-export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3DHandle | null {
+export function initSnow3D(
+  canvas: HTMLCanvasElement,
+  hero: HTMLElement,
+  options: { calm?: boolean } = {},
+): Snow3DHandle | null {
   const gl = getGL(canvas);
   if (!gl) return null;
   const program = createProgram(gl, VERTEX, FRAGMENT);
   if (!program) return null;
 
+  const calm = options.calm === true;
   const rect = canvas.getBoundingClientRect();
   const area = Math.max(1, rect.width * rect.height);
   const density = Math.min(1.25, Math.max(0.45, area / (1440 * 900)));
   const base = rect.width < 760 ? 5200 : 16000;
-  const count = Math.round(base * density);
+  const count = Math.round(base * density * (calm ? 0.7 : 1));
 
   const positions = new Float32Array(count * 3);
   const seeds = new Float32Array(count * 3);
@@ -136,6 +143,7 @@ export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3D
     aspect: uniform("uAspect"),
     dpr: uniform("uDpr"),
     scroll: uniform("uScroll"),
+    calm: uniform("uCalm"),
   };
 
   gl.useProgram(program);
@@ -146,6 +154,7 @@ export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3D
   let previous = 0;
   let raf = 0;
   let running = false;
+  let enabled = true;
   let visible = true;
   let frames = 0;
   let dpr = 1;
@@ -154,7 +163,6 @@ export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3D
   const target = { x: 0, y: 0 };
   let scroll = 0;
   let scrollTarget = 0;
-  const reduced = prefersReducedMotion();
 
   const resize = (): void => {
     const box = fitCanvas(gl, canvas, window.innerWidth < 760 ? 1.5 : 1.75);
@@ -164,6 +172,7 @@ export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3D
     gl.useProgram(program);
     gl.uniform1f(u.aspect, aspect);
     gl.uniform1f(u.dpr, dpr);
+    gl.uniform1f(u.calm, calm ? 1 : 0);
   };
 
   const draw = (): void => {
@@ -193,7 +202,7 @@ export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3D
   };
 
   const start = (): void => {
-    if (running || reduced || !visible || document.hidden) return;
+    if (!enabled || running || !visible || document.hidden) return;
     running = true;
     previous = 0;
     raf = requestAnimationFrame(frame);
@@ -245,8 +254,9 @@ export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3D
   onScroll();
   draw();
   canvas.classList.add("is-on");
+  canvas.classList.toggle("is-calm", calm);
   hero.classList.add("has-snow3d");
-  if (!reduced) start();
+  start();
 
   const stats = (): { avgAlpha: number; maxAlpha: number } => {
     try {
@@ -284,6 +294,11 @@ export function initSnow3D(canvas: HTMLCanvasElement, hero: HTMLElement): Snow3D
   return {
     count,
     stats,
+    setEnabled: (value: boolean) => {
+      enabled = value;
+      if (value) start();
+      else stop();
+    },
     dispose: () => {
       stop();
       observer.disconnect();

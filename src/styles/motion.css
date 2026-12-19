@@ -30,7 +30,6 @@
   .hero__bg img { transform: none; animation: none; }
   .hero__title .ch, .chapter__title .ch { opacity: 1; transform: none; filter: none; }
   .grain { animation: none; }
-  .hero__snow { display: none; }
   .hero__cue i::after { animation: none; opacity: 0; }
 }
 

@@ -140,6 +140,62 @@
   to { transform: scaleY(1.35); opacity: 1; }
 }
 
+.fxbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 233, 218, 0.18);
+  color: rgba(241, 233, 218, 0.62);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  transition: color 0.35s ease, border-color 0.35s ease;
+}
+.fxbtn:hover { color: var(--paper-50); border-color: rgba(199, 169, 123, 0.6); }
+.fxbtn.is-on { color: var(--gold); border-color: rgba(199, 169, 123, 0.55); }
+.fxbtn__mark { position: relative; display: block; flex: none; width: 14px; height: 14px; }
+.fxbtn__mark i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1px;
+  height: 13px;
+  background: currentColor;
+  opacity: 0.38;
+  transform-origin: 50% 50%;
+  transition: opacity 0.4s ease;
+}
+.fxbtn__mark i:nth-child(1) { transform: translate(-50%, -50%) rotate(0deg); }
+.fxbtn__mark i:nth-child(2) { transform: translate(-50%, -50%) rotate(45deg); }
+.fxbtn__mark i:nth-child(3) { transform: translate(-50%, -50%) rotate(90deg); }
+.fxbtn__mark i:nth-child(4) { transform: translate(-50%, -50%) rotate(135deg); }
+.fxbtn__mark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+  transform: translate(-50%, -50%);
+}
+.fxbtn.is-on .fxbtn__mark i { opacity: 0.85; }
+.fxbtn.is-on .fxbtn__mark { animation: fx-turn 18s linear infinite; }
+.fxbtn.is-on .fxbtn__mark::after { opacity: 1; }
+@keyframes fx-turn { to { transform: rotate(360deg); } }
+
+.fxbtn--menu {
+  align-self: flex-start;
+  height: auto;
+  padding: 0;
+  border: 0;
+  font-size: 0.75rem;
+}
+
 .burger {
   display: none;
   position: relative;
@@ -361,6 +417,10 @@
 
 @media (max-width: 560px) {
   .head__tools .sound__label { display: none; }
+  .head__tools .fxbtn { justify-content: center; width: 38px; height: 38px; padding: 0; }
+  .head__tools .fxbtn__label { display: none; }
+  .fxbtn--menu { width: auto; height: auto; padding: 0; }
+  .fxbtn--menu .fxbtn__label { display: inline; font-size: 0.7rem; }
   .sound--menu .sound__label { display: inline; font-size: 0.7rem; }
   .sound { padding: 8px 10px; }
   .foot__bottom { flex-direction: column; align-items: flex-start; }

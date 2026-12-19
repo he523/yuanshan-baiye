@@ -10,7 +10,7 @@ import {
   isDev,
   type Target,
 } from "./gl";
-import { clamp, prefersReducedMotion } from "../util";
+import { clamp } from "../util";
 
 /* A compact stable-fluids solver (Stam) running on a 128² grid with a 512²
    dye field. The lake band becomes a living sheet of fog: the pointer injects
@@ -186,14 +186,20 @@ type Uniforms = Record<string, WebGLUniformLocation | null>;
 
 export type InkHandle = {
   dispose: () => void;
+  setEnabled: (value: boolean) => void;
   stats: () => { avgAlpha: number; maxAlpha: number; bright: number };
 };
 
-export function initInk(canvas: HTMLCanvasElement, host: HTMLElement): InkHandle | null {
+export function initInk(
+  canvas: HTMLCanvasElement,
+  host: HTMLElement,
+  options: { calm?: boolean } = {},
+): InkHandle | null {
   const gl = getGL(canvas);
   if (!gl) return null;
   if (!gl.getExtension("EXT_color_buffer_float")) return null;
-  if (prefersReducedMotion()) return null;
+
+  const calm = options.calm === true;
 
   const programs = {
     splat: createProgram(gl, VERTEX, SPLAT),
@@ -238,6 +244,7 @@ export function initInk(canvas: HTMLCanvasElement, host: HTMLElement): InkHandle
   let nextAuto = 1.2;
   let raf = 0;
   let running = false;
+  let enabled = true;
   let visible = true;
   let frames = 0;
   let last = 0;
@@ -272,6 +279,9 @@ export function initInk(canvas: HTMLCanvasElement, host: HTMLElement): InkHandle
     color: [number, number, number],
     radius: number,
   ): void => {
+    const strength = calm ? 0.6 : 1;
+    vx *= strength;
+    vy *= strength;
     if (Math.abs(vx) + Math.abs(vy) > 0.5) {
       pass(programs.splat!, velocity[1], () => {
         bind(gl, 0, velocity[0].texture, splatU.uTarget);
@@ -317,6 +327,7 @@ export function initInk(canvas: HTMLCanvasElement, host: HTMLElement): InkHandle
   };
 
   const step = (dt: number): void => {
+    if (calm) dt *= 0.5;
     gl.disable(gl.BLEND);
 
     pass(programs.advect!, velocity[1], () => {
@@ -391,7 +402,7 @@ export function initInk(canvas: HTMLCanvasElement, host: HTMLElement): InkHandle
   };
 
   const start = (): void => {
-    if (running || !visible || document.hidden) return;
+    if (!enabled || running || !visible || document.hidden) return;
     running = true;
     last = performance.now();
     raf = requestAnimationFrame(frame);
@@ -466,6 +477,7 @@ export function initInk(canvas: HTMLCanvasElement, host: HTMLElement): InkHandle
   resize();
   seedInk();
   canvas.classList.add("is-on");
+  canvas.classList.toggle("is-calm", calm);
   start();
 
   const stats = (): { avgAlpha: number; maxAlpha: number; bright: number } => {
@@ -511,6 +523,11 @@ export function initInk(canvas: HTMLCanvasElement, host: HTMLElement): InkHandle
 
   return {
     stats,
+    setEnabled: (value: boolean) => {
+      enabled = value;
+      if (value) start();
+      else stop();
+    },
     dispose: () => {
       stop();
       observer.disconnect();

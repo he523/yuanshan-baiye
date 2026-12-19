@@ -1,26 +1,58 @@
-import { initSnow3D } from "./snow3d";
-import { initInk } from "./ink";
+import { initInk, type InkHandle } from "./ink";
+import { initSnow3D, type Snow3DHandle } from "./snow3d";
+
+export type EffectsOptions = {
+  calm?: boolean;
+  onSnow3d?: () => void;
+};
+
+export type EffectsController = {
+  pause: () => void;
+  resume: () => void;
+};
 
 /** Boot whichever layers this device can actually render. Each module owns its
-    own visibility and reduced-motion guards; failures stay silent and the CSS
-    fallbacks (or the 2D snow canvas) remain in place. */
-export function initEffects(onSnow3d?: () => void): void {
+    own visibility guards; failures stay silent and the CSS fallbacks (or the
+    2D snow canvas) remain in place. The returned controller lets the page
+    switch the layers off without tearing down the contexts. */
+export function initEffects(options: EffectsOptions = {}): EffectsController {
+  const calm = options.calm === true;
+  let paused = false;
+  let snow: Snow3DHandle | null = null;
+  let ink: InkHandle | null = null;
+
   const hero = document.querySelector<HTMLElement>(".hero");
   const snowCanvas = document.querySelector<HTMLCanvasElement>("[data-snow3d]");
   if (hero && snowCanvas) {
-    const snow = initSnow3D(snowCanvas, hero);
+    snow = initSnow3D(snowCanvas, hero, { calm });
     if (!snow) snowCanvas.remove();
-    else onSnow3d?.();
+    else options.onSnow3d?.();
   }
 
   const band = document.querySelector<HTMLElement>(".band--lake");
   const inkCanvas = document.querySelector<HTMLCanvasElement>("[data-ink]");
-  if (!band || !inkCanvas) return;
+  if (!band || !inkCanvas) {
+    return {
+      pause: () => {
+        paused = true;
+        snow?.setEnabled(false);
+      },
+      resume: () => {
+        paused = false;
+        snow?.setEnabled(true);
+      },
+    };
+  }
 
   const startInk = (): void => {
-    const ink = initInk(inkCanvas, band);
-    if (ink) band.classList.add("is-live");
-    else inkCanvas.remove();
+    const created = initInk(inkCanvas, band, { calm });
+    if (!created) {
+      inkCanvas.remove();
+      return;
+    }
+    ink = created;
+    band.classList.add("is-live");
+    if (paused) created.setEnabled(false);
   };
 
   if ("IntersectionObserver" in window) {
@@ -34,4 +66,17 @@ export function initEffects(onSnow3d?: () => void): void {
   } else {
     startInk();
   }
+
+  return {
+    pause: () => {
+      paused = true;
+      snow?.setEnabled(false);
+      ink?.setEnabled(false);
+    },
+    resume: () => {
+      paused = false;
+      snow?.setEnabled(true);
+      ink?.setEnabled(true);
+    },
+  };
 }

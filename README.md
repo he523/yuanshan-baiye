@@ -51,19 +51,20 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 
 ## 三、技术要点
 
-- **Vite 8 + TypeScript 5.9，无运行时框架**：核心交互由约 18KB 的原生 TS 模块完成，特效再按需加载独立 chunk，没有 React/Vue 运行时开销。
+- **Vite 8 + TypeScript 5.9，无运行时框架**：核心交互由约 19KB 的原生 TS 模块完成，特效再按需加载独立 chunk，没有 React/Vue 运行时开销。
 - **现代 CSS**：CSS 变量与 `@property`、`color-mix()`、`clamp()`、`grid`/`subgrid` 思路、`clip-path`、容器查询、`scroll-behavior`、`writing-mode` 竖排、`text-wrap: pretty`。
 - **字体自托管 + 服务端子集**：Noto Serif SC 只打包页面真正用到的汉字，按 unicode-range 切成 5 个 woff2（合计约 250KB），浏览器只下载命中的分片；Cormorant Garamond 提供拉丁数字与斜体。全部本地加载，不请求 Google Fonts。
 - **图片自适应**：`<picture>` + `srcset`/`sizes`，移动端加载竖构图与更小尺寸；WebP 输出，整站图片约 2.5MB（音乐另计 2.3MB）。
 - **滚动编排**：IntersectionObserver 驱动 `data-reveal` 入场与章节指数；标题按字拆分入场；`requestAnimationFrame` 做轻量视差。
 - **WebGL2 双特效（零依赖）**：
-  - 首屏「雪霰」：16000 个 GPU 点精灵，顶点着色器内完成下落、横向摆动与景深呼吸；指针形成局部风场，滚动带来视差；DPR 上限 1.75、离开视口即暂停、`prefers-reduced-motion` 或省流量模式下不启动。
+  - 首屏「雪霰」：16000 个 GPU 点精灵，顶点着色器内完成下落、横向摆动与景深呼吸；指针形成局部风场，滚动带来视差；DPR 上限 1.75、离开视口即暂停；系统开启「减少动态效果」时自动进入静缓模式（粒子约七成、下落与闪烁减半），仍然看得见雪意。
+  - **动效开关**：页头「✳ 动效」与移动端菜单「动效 · 粒子与湖雾」可随时开合，状态写入 `localStorage` 的 `ys-fx`；关闭后隐藏雪与墨雾并暂停渲染循环，刷新保持。开关只决定「有没有」，强度仍跟随系统偏好，因此不会因为系统关闭动画而整片消失。
   - 湖上引「墨雾」：Stable Fluids 求解器（128² 速度场、512² 染料场、18 次 Jacobi 压力迭代），叠加双涡旋流场、全局缓漂与 fbm 域扭曲，让墨色边缘自然破碎；指针划过会搅出涡流，点击则荡开一团墨。懒加载（临近视口才初始化）、离屏暂停。
   - 两处特效共享 `src/modules/fx/gl.ts` 的极简 WebGL 工具层，动态 import 独立 chunk；无 WebGL2 时自动移除画布，回落到静态图与 2D 雪。
 - **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；特效画布限制 DPR 并随视口暂停，`saveData`/2G 网络直接跳过；背景音乐 `preload="none"`，点击「听风」才发起请求（96kbps，约 1.8MB），取音期间有提示，不会拖慢首屏。
-- **可访问性**：跳至主内容链接、`aria-expanded`/`aria-selected`、灯箱焦点回归、`prefers-reduced-motion` 下关闭动画与雪、正文对比度按宣纸底校准。
+- **可访问性**：跳至主内容链接、`aria-expanded`/`aria-selected`、灯箱焦点回归、`prefers-reduced-motion` 下动画减弱并转为静缓特效（也可一键关闭）、正文对比度按宣纸底校准。
 
-构建体积（未压缩）：CSS ≈ 60KB，主 JS ≈ 18KB，特效 chunk ≈ 19KB（动态加载），字体 ≈ 250KB，图片按需加载。
+构建体积（未压缩）：CSS ≈ 62KB，主 JS ≈ 19KB，特效 chunk ≈ 19KB（动态加载），字体 ≈ 250KB，图片按需加载。
 
 ---
 

@@ -12,6 +12,7 @@
   transition: opacity 1.8s var(--ease);
 }
 .hero__snow3d.is-on { opacity: 0.88; }
+.hero__snow3d.is-on.is-calm { opacity: 0.76; }
 .hero.has-snow3d .hero__snow { opacity: 0; transition: opacity 1.2s var(--ease); }
 
 .band { isolation: isolate; }
@@ -29,6 +30,7 @@
   mask-image: radial-gradient(132% 108% at 50% 68%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 88%);
 }
 .band__ink.is-on { opacity: 0.52; }
+.band__ink.is-on.is-calm { opacity: 0.46; }
 .band .band__quote { z-index: 3; }
 
 .band__hint {
@@ -64,8 +66,13 @@
   .band__ink.is-on { opacity: 0.42; }
   .hero__snow3d.is-on { opacity: 0.82; }
 }
+/* Reduced motion no longer hides the layers: JS boots them in calm mode, and
+   the header switch is the explicit way to turn them off entirely. */
 @media (prefers-reduced-motion: reduce) {
-  .hero__snow3d,
-  .band__ink { display: none; }
   .band__hint { display: none; }
 }
+
+html[data-fx="off"] .hero__snow,
+html[data-fx="off"] .hero__snow3d,
+html[data-fx="off"] .band__ink,
+html[data-fx="off"] .band__hint { display: none; }

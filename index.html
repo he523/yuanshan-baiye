@@ -18,6 +18,16 @@
 <link rel="apple-touch-icon" href="./media/seal.png" />
 <link rel="preload" as="image" type="image/webp" href="./media/hero-mountains-1440.webp" imagesrcset="./media/hero-mountains-960.webp 960w, ./media/hero-mountains-1440.webp 1440w, ./media/hero-mountains-1920.webp 1920w" imagesizes="100vw" media="(min-width: 901px)" fetchpriority="high" />
 <link rel="preload" as="image" type="image/webp" href="./media/portrait-720.webp" imagesrcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" imagesizes="100vw" media="(max-width: 900px)" fetchpriority="high" />
+<script>
+  (() => {
+    try {
+      const saved = localStorage.getItem("ys-fx");
+      document.documentElement.dataset.fx = saved === "off" || saved === "on" ? saved : "auto";
+    } catch {
+      document.documentElement.dataset.fx = "auto";
+    }
+  })();
+</script>
 <link rel="stylesheet" href="/src/styles/index.css" />
 <script>document.documentElement.classList.replace("no-js","js")</script>
 <script type="module" src="/src/main.ts"></script>
@@ -50,6 +60,10 @@
         <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="sound__label" data-sound-label>听风</span>
       </button>
+      <button class="fxbtn" type="button" data-fx aria-pressed="true" aria-label="关闭粒子与湖雾动效" title="开启 / 关闭粒子与湖雾">
+        <span class="fxbtn__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="fxbtn__label">动效</span>
+      </button>
       <button class="burger" type="button" data-burger aria-expanded="false" aria-controls="menu" aria-label="打开菜单">
         <span></span><span></span>
       </button>
@@ -73,6 +87,10 @@
       <button class="sound sound--menu" type="button" data-sound aria-pressed="false" title="播放背景音乐《Shenyang》">
         <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="sound__label" data-sound-label>听风 · 开启背景音乐</span>
+      </button>
+      <button class="fxbtn fxbtn--menu" type="button" data-fx aria-pressed="true" aria-label="关闭粒子与湖雾动效">
+        <span class="fxbtn__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="fxbtn__label">动效 · 粒子与湖雾</span>
       </button>
     </div>
   </div>

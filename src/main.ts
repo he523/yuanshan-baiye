@@ -8,6 +8,13 @@ import { initRoster } from "./modules/roster";
 import { initGallery } from "./modules/gallery";
 import { $, $$ } from "./modules/util";
 import { showToast } from "./modules/toast";
+import {
+  applyFxPref,
+  isCalm,
+  readFxPref,
+  writeFxPref,
+  type FxPref,
+} from "./modules/fx/pref";
 
 splitTitles();
 initReveal();
@@ -17,22 +24,91 @@ initWeekly();
 initRoster();
 initGallery();
 
-const canvas = $<HTMLCanvasElement>("[data-snow]");
-const stopSnow2D = canvas ? initSnow(canvas) : null;
+const snowCanvas = $<HTMLCanvasElement>("[data-snow]");
+let fxPref: FxPref = readFxPref();
+applyFxPref(fxPref);
 
-function bootEffects(): void {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+let stopSnow2D: (() => void) | null = null;
+let snow3dActive = false;
+
+function startSnow2D(): void {
+  if (stopSnow2D || snow3dActive || fxPref === "off" || !snowCanvas) return;
+  stopSnow2D = initSnow(snowCanvas);
+}
+
+function pauseSnow2D(): void {
+  stopSnow2D?.();
+  stopSnow2D = null;
+}
+
+type FxController = { pause: () => void; resume: () => void };
+let fxController: FxController | null = null;
+let booting = false;
+let booted = false;
+
+function canRunEffects(): boolean {
   const connection = (navigator as Navigator & {
     connection?: { saveData?: boolean; effectiveType?: string };
   }).connection;
-  if (connection?.saveData) return;
-  if (connection?.effectiveType && connection.effectiveType.endsWith("2g")) return;
+  if (connection?.saveData) return false;
+  if (connection?.effectiveType?.endsWith("2g")) return false;
+  return true;
+}
+
+function bootEffects(): void {
+  if (booting || booted || fxPref === "off" || !canRunEffects()) return;
+  booting = true;
   import("./modules/fx")
-    .then(({ initEffects }) => initEffects(stopSnow2D ?? undefined))
+    .then(({ initEffects }) => {
+      const effects = initEffects({
+        calm: isCalm(fxPref),
+        onSnow3d: () => {
+          snow3dActive = true;
+          pauseSnow2D();
+        },
+      });
+      booted = true;
+      fxController = effects;
+      if (fxPref === "off") effects.pause();
+    })
     .catch(() => {
       /* WebGL is optional: the 2D snow and CSS layers stay in place. */
+    })
+    .finally(() => {
+      booting = false;
     });
 }
+
+function syncFxSwitch(): void {
+  const on = fxPref !== "off";
+  document.documentElement.dataset.fx = fxPref;
+  $$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
+    button.classList.toggle("is-on", on);
+    button.setAttribute("aria-pressed", String(on));
+    button.setAttribute("aria-label", on ? "关闭粒子与湖雾动效" : "开启粒子与湖雾动效");
+  });
+}
+
+$$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
+  button.addEventListener("click", () => {
+    fxPref = fxPref === "off" ? "on" : "off";
+    writeFxPref(fxPref);
+    syncFxSwitch();
+    if (fxPref === "off") {
+      fxController?.pause();
+      pauseSnow2D();
+      showToast("动效已关闭，只留月色");
+      return;
+    }
+    startSnow2D();
+    bootEffects();
+    fxController?.resume();
+    showToast(isCalm(fxPref) ? "动效已开启 · 静缓模式" : "动效已开启");
+  });
+});
+
+startSnow2D();
+syncFxSwitch();
 
 function scheduleEffects(): void {
   const begin = () => {
