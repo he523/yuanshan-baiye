@@ -91,13 +91,14 @@ function syncFxSwitch(): void {
   $$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
     button.classList.toggle("is-on", on);
     button.setAttribute("aria-pressed", String(on));
-    button.setAttribute("aria-label", on ? "关闭粒子与湖雾动效" : "开启粒子与湖雾动效");
+    const state = fxPref === "auto" ? "跟随系统" : fxPref === "on" ? "已开启" : "已关闭";
+    button.setAttribute("aria-label", `动效：${state}（点击切换）`);
   });
 }
 
 $$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
   button.addEventListener("click", () => {
-    fxPref = fxPref === "off" ? "on" : "off";
+    fxPref = fxPref === "auto" ? "on" : fxPref === "on" ? "off" : "auto";
     writeFxPref(fxPref);
     syncFxSwitch();
     if (fxPref === "off") {
@@ -110,7 +111,8 @@ $$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
     bootEffects();
     fxController?.resume();
     fxController?.setCalm(isCalm(fxPref));
-    showToast(isCalm(fxPref) ? "动效已开启 · 静缓模式" : "动效已开启");
+    if (fxPref === "auto") showToast(isCalm(fxPref) ? "动效跟随系统 · 静缓模式" : "动效跟随系统");
+    else showToast(isCalm(fxPref) ? "动效已开启 · 静缓模式" : "动效已开启");
   });
 });
 
