@@ -1,5 +1,5 @@
 {
-  "supabaseUrl": "",
-  "supabaseAnonKey": "",
-  "note": "填入 Supabase Project URL 与 anon public key 后重新部署；步骤见 docs/DATABASE.md。留空时本站展示只读示例名册。"
+  "supabaseUrl": "https://zmjgwrbijksrfgibbzgc.supabase.co",
+  "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inptamd3cmJpamtzcmZnaWJiemdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2OTg3MjgsImV4cCI6MjExMzI3NDcyOH0.F8ygZ4_16-mgm7QHAkB3qnfine-ZHkzJv963l_M1inE",
+  "note": "远山同袍录 · Supabase 直连"
 }

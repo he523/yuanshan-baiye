@@ -29,7 +29,7 @@
 2. **New project**：
    - Name：`yuanshan`
    - Database Password：设一个强密码并保存好（平时用不到，重置数据库时要）。
-   - Region：选 **Southeast Asia (Singapore)** 或 **Northeast Asia (Tokyo)**，国内访问相对近。
+   - Region：选 **Southeast Asia (Singapore)** 或 **Northeast Asia (Tokyo)**，国内访问相对近；已经建在 Frankfurt 也能用，只是延迟略高。
    - Plan：**Free**。
 3. 等 1–2 分钟，项目状态变成 **Active**。
 
@@ -49,6 +49,17 @@
 - **Project API keys → anon / public**：一长串 `eyJ...`
 
 > 同一页的 `service_role` 绝对不要用。它绕过 RLS，只适合放在自己的服务器或脚本里。
+
+### 3.5 如果 API 域名打不开
+
+先别急着做反代。`https://<ref>.supabase.co` 的 `<ref>` 是项目 ref，通常 20 位；它必须与 anon key 的 JWT payload 里的 `ref` 完全一致。少一个字符、大小写不同，都会得到 NXDOMAIN，看起来像「网络阻断」，实际是 URL 写错。
+
+1. 在 Project Settings → API 复制 Project URL，不要手抄；
+2. 解开 anon key 的 JWT payload（base64url 第二段），核对 `ref` 与 URL 子域一致；
+3. 直接访问 `https://<ref>.supabase.co/rest/v1/`；返回 200 或 401 都说明域名可达，401 只是没带 apikey；
+4. 只有确认存在网络可达性故障时，才按 [`cloudflare/README.md`](../cloudflare/README.md) 部署 Worker 反代，并把 `supabaseUrl` 换成 `https://api.你的域名`，anon key 不变。
+
+Worker 只转发 `/rest/v1`，只允许站点自己的 origin，不会把 key 写进代码。
 
 ### 4. 填进站点
 
@@ -72,7 +83,7 @@ git push origin main
 
 GitHub Actions 会自动构建并发布。等 Actions 变绿后打开站点，同袍录顶部应显示「N 人 · 云端同步」，按钮「登记入册」可用。
 
-> 自定义域名不用改任何东西。Supabase 的 REST API 默认允许任意来源的浏览器请求（CORS `*`），GitHub Pages 与你的域名都能直接访问。
+> 自定义域名不用改站点代码。直连 Supabase 时它的 REST API 默认允许任意来源；走 Worker 反代时，Worker 只允许 `cloudflare/README.md` 里列出的站点与本地调试 origin。
 
 ### 5. 登记第一位社主
 
@@ -171,7 +182,7 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | --- | --- |
 | 「云端还没装好名册函数」（PGRST202） | `schema.sql` 没跑全，或只建了表没建函数。重新整段执行。 |
 | 「云端权限没有配好」/ 401 / 403 | 用了错误的 key，或没执行脚本末尾的 `grant execute`。重跑 schema。 |
-| 「网络不通，没能连上云端」 | URL 写错、项目被暂停、或本地网络问题。控制台恢复项目后重试。 |
+| 「网络不通，没能连上云端」 | 先核对 Project URL 的 ref 与 anon key 是否逐字一致（这是最常见的原因）；再看项目是否被暂停或本地网络问题。控制台恢复项目后重试。 |
 | 页面仍显示「示例名册」 | `config.json` 没填、填的是空串、key 少于 20 字符，或 Pages 还没部署完。 |
 | 登记报「这个名字已经有人用了」 | 角色名忽略首尾空格后唯一；换一个，或请社主先删旧行。 |
 | 上传照片报「太大或格式不对」 | 只收图片；客户端会压缩。超过 12MB 原图或压缩后仍超 300KB 字符会被拒。 |

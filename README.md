@@ -31,7 +31,9 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 
 > 调试特效：开发模式下访问 `http://127.0.0.1:5177/?fxdebug=1`，画布会保留绘制缓冲，可在控制台用 `__snow3d.stats()` / `__ink.stats()` 查看粒子数、平均亮度与帧数，也方便截图分析。生产构建不暴露这些接口。
 
-> 同袍录默认有两种演示：本机 `localhost` 自动进入「本地演示」，密语统一为 `yuanshan`；任意地址加 `?demo=1` 也可。正式云端需要按 [docs/DATABASE.md](docs/DATABASE.md) 填入 `public/config.json` 的 Supabase Project URL 与 anon public key；留空时线上展示只读示例名册。
+> 同袍录默认有两种演示：本机 `localhost` 自动进入「本地演示」，密语统一为 `yuanshan`；任意地址加 `?demo=1` 也可。本仓库的 `public/config.json` 已指向远山正式 Supabase 项目，线上名册直接走官方 REST API；`localhost` 仍进入本地演示，避免测试写入云端。
+>
+> 如果 `https://<ref>.supabase.co/rest/v1/` 打不开，先逐字符核对 Project URL 里的 `ref` 与 anon key 的 JWT `ref` 是否一致（少一个字符就会 NXDOMAIN，这不是网络故障）。确认被网络阻断后，再按 [cloudflare/README.md](cloudflare/README.md) 部署 Worker 反代，把 `supabaseUrl` 换成 `https://api.你的域名`。
 
 推送 `main` 分支后，`.github/workflows/deploy.yml` 会自动执行 `npm ci && npm run build` 并发布 `dist/` 到 GitHub Pages；也可以在仓库的 Actions 页手动触发。首次使用需要在 **Settings → Pages → Build and deployment → Source** 里选择 **GitHub Actions**（仓库创建时已通过 API 帮你打开）。
 
@@ -92,10 +94,12 @@ yuanshan_web/
 │  ├─ media/                 # 所有图片、印章、favicon、og.jpg、bgm.mp3
 │  └─ config.json            # Supabase URL 与 anon key（留空=只读示例）
 ├─ supabase/schema.sql       # 表、RLS、三个 RPC、字段校验
+├─ cloudflare/               # Supabase 反代：worker.js、wrangler.toml、接入说明
 ├─ docs/DATABASE.md          # 十分钟接通云端名册
 ├─ scripts/
 │  ├─ build-images.py        # 由 _raw 原图生成多尺寸 WebP、印章、OG 图
 │  ├─ build-fonts.py         # 扫描页面文字，向 Google Fonts 请求子集并生成本地 fonts.css
+│  ├─ deploy-worker.mjs      # 上传并绑定 Cloudflare Worker 的 api.<域名>
 │  └─ keepalive.mjs          # 定时 ping Supabase，避免免费项目闲置暂停
 ├─ .github/workflows/        # deploy.yml 发布 Pages；keepalive.yml 保活
 ├─ _raw/                     # 原始素材（截图、音乐、用户图），不参与构建
@@ -114,8 +118,9 @@ yuanshan_web/
 1. 建一个 Supabase Free 项目（新加坡 / 东京），在 SQL Editor 整段执行 `supabase/schema.sql`；
 2. 到 Settings → API 复制 **Project URL** 与 **anon public** key；
 3. 填入 `public/config.json`，推送 `main`，等 Pages 自动部署；
-4. 第一位同袍登记时把职位选为「社主」；
-5. 可选：执行文档里的 SQL 设「百业暗号」，只让知道暗号的人登记。
+4. 如果 Project URL 打不开，先核对 ref；确认是网络阻断，再按 [cloudflare/README.md](cloudflare/README.md) 部署反代并把 URL 换成 `https://api.你的域名`；
+5. 第一位同袍登记时把职位选为「社主」；
+6. 可选：执行文档里的 SQL 设「百业暗号」，只让知道暗号的人登记。
 
 字段包括角色名、职位（社主 / 副社主 / 执事 / 社众）、主修兵器、武学与探索造诣、常玩标签、常在线、入伙年月、江湖签名、形象照；本人密语为 6–32 位，入库只存 bcrypt。改页与除名都要验密语，除名还必须逐字输入「江湖路远，有缘再见」。
 
