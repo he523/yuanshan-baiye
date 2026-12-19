@@ -10,9 +10,9 @@ type Flake = {
   alpha: number;
 };
 
-export function initSnow(canvas: HTMLCanvasElement): void {
+export function initSnow(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext("2d", { alpha: true });
-  if (!ctx) return;
+  if (!ctx) return () => undefined;
 
   let width = 0;
   let height = 0;
@@ -115,4 +115,11 @@ export function initSnow(canvas: HTMLCanvasElement): void {
     if (document.hidden) stop();
     else start();
   });
+
+  return () => {
+    stop();
+    ro.disconnect();
+    io.disconnect();
+    ctx.clearRect(0, 0, width, height);
+  };
 }

@@ -18,7 +18,7 @@ initRoster();
 initGallery();
 
 const canvas = $<HTMLCanvasElement>("[data-snow]");
-if (canvas) initSnow(canvas);
+const stopSnow2D = canvas ? initSnow(canvas) : null;
 
 function bootEffects(): void {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -28,7 +28,7 @@ function bootEffects(): void {
   if (connection?.saveData) return;
   if (connection?.effectiveType && connection.effectiveType.endsWith("2g")) return;
   import("./modules/fx")
-    .then(({ initEffects }) => initEffects())
+    .then(({ initEffects }) => initEffects(stopSnow2D ?? undefined))
     .catch(() => {
       /* WebGL is optional: the 2D snow and CSS layers stay in place. */
     });

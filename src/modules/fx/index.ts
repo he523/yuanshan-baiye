@@ -4,12 +4,13 @@ import { initInk } from "./ink";
 /** Boot whichever layers this device can actually render. Each module owns its
     own visibility and reduced-motion guards; failures stay silent and the CSS
     fallbacks (or the 2D snow canvas) remain in place. */
-export function initEffects(): void {
+export function initEffects(onSnow3d?: () => void): void {
   const hero = document.querySelector<HTMLElement>(".hero");
   const snowCanvas = document.querySelector<HTMLCanvasElement>("[data-snow3d]");
   if (hero && snowCanvas) {
     const snow = initSnow3D(snowCanvas, hero);
     if (!snow) snowCanvas.remove();
+    else onSnow3d?.();
   }
 
   const band = document.querySelector<HTMLElement>(".band--lake");
