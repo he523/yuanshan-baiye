@@ -6,6 +6,7 @@ import { initTabs } from "./modules/tabs";
 import { initWeekly } from "./modules/weekly";
 import { initRoster } from "./modules/roster";
 import { initGallery } from "./modules/gallery";
+import { initTransit } from "./modules/transit";
 import { $, $$ } from "./modules/util";
 import { showToast } from "./modules/toast";
 import {
@@ -19,6 +20,7 @@ import {
 splitTitles();
 initReveal();
 initChrome();
+initTransit();
 initTabs();
 initWeekly();
 initRoster();

@@ -40,7 +40,7 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 | 序 | `#hero` | 巨型「远山」标题、月山背景、竖卷合影、四项百业数据 |
 | 卷一 | `#mountgate` 山门 | 「山不过来」——百业是什么、三条约定的短句、关键数字 |
 | 卷二 | `#craft` 百业志 | 三个页签：百业战（50v50、时间轴、胜负判定、四个战位）、周课（12 项可勾选清单 + 环形进度 + 本地保存）、赛季（发财树养成四阶段） |
-| 间奏 | `.band--lake` 湖上引 | 雾湖双人对望的整幅引文 |
+| 间奏 | `#lake` 湖上引 | 雾湖双人对望的整幅引文，指针可搅动墨雾 |
 | 卷三 | `#roster` 同袍录 | 16 位成员的竖排名册，按战职筛选，点开看一句自述与标签 |
 | 卷四 | `#records` 战功簿 | 四项总览数字 + 四条战报 |
 | 卷五 | `#gallery` 山中有影 | 10 张瀑布流影集，点击进入原生 `dialog` 灯箱（键盘 ← → / Esc） |
@@ -51,20 +51,23 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 
 ## 三、技术要点
 
-- **Vite 8 + TypeScript 5.9，无运行时框架**：核心交互由约 19KB 的原生 TS 模块完成，特效再按需加载独立 chunk，没有 React/Vue 运行时开销。
+- **Vite 8 + TypeScript 5.9，无运行时框架**：核心交互由约 22KB 的原生 TS 模块完成，特效再按需加载独立 chunk，没有 React/Vue 运行时开销。
 - **现代 CSS**：CSS 变量与 `@property`、`color-mix()`、`clamp()`、`grid`/`subgrid` 思路、`clip-path`、容器查询、`scroll-behavior`、`writing-mode` 竖排、`text-wrap: pretty`。
 - **字体自托管 + 服务端子集**：Noto Serif SC 只打包页面真正用到的汉字，按 unicode-range 切成 5 个 woff2（合计约 250KB），浏览器只下载命中的分片；Cormorant Garamond 提供拉丁数字与斜体。全部本地加载，不请求 Google Fonts。
 - **图片自适应**：`<picture>` + `srcset`/`sizes`，移动端加载竖构图与更小尺寸；WebP 输出，整站图片约 2.5MB（音乐另计 2.3MB）。
 - **滚动编排**：IntersectionObserver 驱动 `data-reveal` 入场与章节指数；标题按字拆分入场；`requestAnimationFrame` 做轻量视差。
+- **滚轮过卷（宣纸过场）**：站是长文档而不是整屏分页，章节内部保持自由滚动，只在章节边界接管。当下一节距视口顶不足 0.26 屏、且滚轮继续向下累计 44px 时，一张带铜轴的宣纸从下方卷起，30% 处完全遮住视口，同时用 `requestAnimationFrame` 把页面平移到下一节；68% 后纸张揭起，露出已经就位的新章。纸面印有目标章的序号、章名、短句、英文与朱砂印章，背后是一枚巨大的描边「鬼字」，让换页本身成为一次翻卷。滚轮只向前翻，避免整章跳过上一章尾部；导航点击则可双向过场。动效开关关闭时不接管滚轮；系统「减少动态效果」时改为 0.76 秒的淡入淡出，保留仪式感而不做长距离位移。
 - **WebGL2 双特效（零依赖）**：
   - 首屏「雪霰」：16000 个 GPU 点精灵，顶点着色器内完成下落、横向摆动与景深呼吸；指针形成局部风场，滚动带来视差；DPR 上限 1.75、离开视口即暂停；系统开启「减少动态效果」时自动进入静缓模式（粒子约七成、下落与闪烁减半），仍然看得见雪意。
   - 湖上引「墨雾」：Stable Fluids 求解器（128² 速度场、512² 染料场、18 次 Jacobi 压力迭代），叠加双涡旋流场、全局缓漂与 fbm 域扭曲，让墨色边缘自然破碎；指针划过会搅出涡流，点击则荡开一团墨。懒加载（临近视口才初始化）、离屏暂停。
   - 两处特效共享 `src/modules/fx/gl.ts` 的极简 WebGL 工具层，动态 import 独立 chunk；无 WebGL2 时自动移除画布，回落到静态图与 2D 雪。
 - **动效开关**：页头「✳ 动效」与移动端菜单「动效 · 粒子与湖雾」可随时开合，状态写入 `localStorage` 的 `ys-fx`；关闭后隐藏雪与墨雾并暂停渲染循环，刷新保持。开关只决定「有没有」，强度仍跟随系统偏好，因此不会因为系统关闭动画而整片消失。
-- **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；特效画布限制 DPR 并随视口暂停，`saveData`/2G 网络直接跳过；背景音乐 `preload="none"`，点击「听风」才发起请求（96kbps，约 1.8MB），取音期间有提示，不会拖慢首屏。
+- **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；过卷层 `contain: layout paint` 且仅在播放时可见；特效画布限制 DPR 并随视口暂停，`saveData`/2G 网络直接跳过；背景音乐 `preload="none"`，点击「听风」才发起请求（96kbps，约 1.8MB），取音期间有提示，不会拖慢首屏。
 - **可访问性**：跳至主内容链接、`aria-expanded`/`aria-selected`、灯箱焦点回归、`prefers-reduced-motion` 下动画减弱并转为静缓特效（也可一键关闭）、正文对比度按宣纸底校准。
 
-构建体积（未压缩）：CSS ≈ 62KB，主 JS ≈ 19KB，特效 chunk ≈ 19KB（动态加载），字体 ≈ 250KB，图片按需加载。
+![宣纸过卷：章节边界处，纸面遮住视口，印着目标章的序号、章名、短句与朱砂印章](docs/turn.jpg)
+
+构建体积（未压缩）：CSS ≈ 68KB，主 JS ≈ 22.5KB，特效 chunk ≈ 19KB（动态加载），字体 ≈ 280KB，图片按需加载。
 
 ---
 
@@ -75,9 +78,9 @@ yuanshan_web/
 ├─ index.html                # 全部内容与语义结构
 ├─ src/
 │  ├─ main.ts                # 入口：装配各交互模块
-│  ├─ modules/               # audio / snow / reveal / header / tabs / weekly / roster / gallery / toast / util
+│  ├─ modules/               # audio / snow / reveal / header / tabs / weekly / roster / gallery / transit / toast / util
 │  │  └─ fx/                 # WebGL2：gl 工具层、snow3d 雪霰、ink 墨雾、懒加载入口
-│  ├─ styles/                # base, chrome, hero, paper, craft, roster, records, gallery, join, fx, motion, fonts
+│  ├─ styles/                # base, chrome, hero, paper, craft, roster, records, gallery, join, fx, motion, transit, fonts
 │  └─ assets/                # 字体子集、纸纹、颗粒
 ├─ public/media/             # 所有图片、印章、favicon、og.jpg、bgm.mp3
 ├─ scripts/
@@ -164,6 +167,8 @@ npm run build
 - 灯箱使用原生 `<dialog>`，Esc 关闭由浏览器处理；合成键盘事件不会触发，真实按键正常。
 - 复制按钮优先使用 `document.execCommand("copy")`（在点击手势内执行，不弹权限提示），失败时才回退到 Clipboard API。
 - 站点按桌面与移动端两套构图优化；超宽屏（> 1920px）内容居中，不会拉伸图片。
+- 过卷只在章节边界触发：章节内部仍是普通滚动，向上滚轮也不会翻页（避免直接跳过上一章尾部）；点击导航可以双向过场。触屏设备没有滚轮，因此只保留导航点击时的过场。
+- 页头「动效」关闭后，滚轮过卷与雪、墨雾一起停用，恢复原生滚动；开启后按系统偏好以常规或静缓方式播放。
 - 首屏雪霰与湖面墨雾是 WebGL2 增强：系统开启「减少动态效果」、浏览器不支持 WebGL2、或开启省流量模式时不会加载，页面自动回落到静态背景与 2D 雪，功能与内容不受影响。
 - 特效在 DOM 就绪后即启动，不等待 `load`：即使图片、字体仍在传输，首屏也不会长时间空着。
 - GitHub Pages 在中国大陆的访问速度不稳定（实测冷启动可能只有几十 KB/s）。若主要面向国内访客，建议把 `dist/` 同步到国内静态托管（OSS/COS + CDN）或自建服务器，仓库与自动部署流程可保持不变。

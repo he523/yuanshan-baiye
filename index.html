@@ -360,7 +360,7 @@
   </div>
 </section>
 
-<section class="band band--lake" aria-label="湖上引">
+<section class="band band--lake" id="lake" aria-label="湖上引">
   <div class="band__media" data-parallax="0.14">
     <img src="./media/lake-1600.webp" srcset="./media/lake-960.webp 960w, ./media/lake-1600.webp 1600w, ./media/lake-2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="雾中的湖面，两个人隔水相望" loading="lazy" decoding="async" />
   </div>
@@ -721,6 +721,22 @@
 </dialog>
 
 <div class="toast" data-toast role="status" aria-live="polite"></div>
+
+<div class="tide" data-tide aria-hidden="true">
+  <div class="tide__sheet">
+    <span class="tide__rod" aria-hidden="true"></span>
+    <span class="tide__grain" aria-hidden="true"></span>
+    <span class="tide__ghost" data-tide-ghost aria-hidden="true">山</span>
+    <div class="tide__meta">
+      <p class="tide__idx"><span data-tide-idx>卷一</span><span class="tide__en" data-tide-en>CHAPTER I</span></p>
+      <p class="tide__name" data-tide-name>山门</p>
+      <p class="tide__line" data-tide-line>青山在远 · 行者将至</p>
+      <span class="tide__seal"><img src="./media/seal.png" width="46" height="46" alt="" /></span>
+    </div>
+    <span class="tide__mark" aria-hidden="true">远山 · 百业</span>
+  </div>
+</div>
+
 
 
 </body>
