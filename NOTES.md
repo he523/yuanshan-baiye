@@ -30,3 +30,11 @@
 - 源码：src/modules/deck.ts（滚轮/触摸/键盘/锚点切屏 + hash 同步）、accordion.ts（#more 手风琴）、credits.ts（素材与致谢 dialog）、reveal.ts（revealScope 按屏触发）、header.ts（仅菜单/hero ready/glow）、fx/index.ts（setScreen 按屏启停雪 3D 与湖雾）；样式 src/styles/{base,chrome,hero,intel,roster,world,media,more,light,motion}.css，index.css 为导入表；members.css/fx.css/fonts.css 沿用。
 - 字体：scripts/build-fonts.py 增加 Oswald 500/600/700，改 index.html 文案后需重跑。
 - 测试脚本：_qa/ak/v2-shot.mjs（6 屏截图）、_qa/ak/v2-interact.mjs、_qa/ak/v2-final.cjs（交互终验）、_qa/ak/v2-fails.cjs（网络/报错巡检）、_qa/ak/v2-swipe-fx.mjs（移动滑动与动效）。
+
+## 2026-12-20 首页人像：液化玻璃卡片
+- 结构：`.hero__glass > .hero__glass-bob > .hero__glass-card > (.hero__glass-bezel + .hero__glass-shot + .hero__glass-melt)`。
+- **三层各管一种 transform**，不能合并：外层淡入 + 位移、bob 层只写 `translate`/`rotate`、card 层只写 `perspective + rotateY + scale`。合并会让浮动动画覆盖 3D 倾斜。
+- 数值全部走变量：`--glass-r` 圆角、`--glass-bev` 边框厚、`--glass-tilt: 10deg`、`--glass-zoom: .8`、`--glass-bob` 浮动幅度。
+- 边缘「液化」结论：**不要用 feDisplacementMap 做环形边** —— `mask` 在 `filter` 之后生效，位移出的波纹会被 mask 削回笔直环线，等于白算（实测 2px / 12px 环均无可见位移）。改用 `conic-gradient` 环带 + `mask-composite: exclude` 模拟折射侧壁，5px 左右最像玻璃。
+- `<=900px` 直接隐藏卡片：该断点背景已经用同一张竖图，再来一张压在标题后只会糊字。
+- 与全站动效开关一致：`prefers-reduced-motion` 停 bob/sheen，`html[data-fx='on']` 可显式覆盖。
