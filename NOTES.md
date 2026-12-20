@@ -89,6 +89,6 @@
 - P0-2 模块全在首屏跑：`src/main.ts` 的 5 条静态 import 改延迟面板 `panels[]` + `runDeferred(id)`，挂在 `onScreenCommit`/`onScreenReveal`/引导末尾。主 chunk 54.5 KB → 23.8 KB，名册 27.4 KB 按需。
 - P0-3 `loading="lazy"` 在六屏同视口下永远失效（`.screen{position:absolute;inset:0}` 全叠在视口内）：17 张图改 `data-src`/`data-srcset`，`hydrateImages()` 在该屏首次 commit 时补真属性并移除 `loading`；HTML 里的 17 个 lazy 声明一并删掉。
 - P1 死代码：删 `src/modules/transit.ts`、`src/styles/{transit,craft,join,paper,records,gallery}.css`（约 1000 行，`index.css` 从未导入，类名已被新分片覆盖）、`public/media/{grain,paper}.webp`（与 `src/assets` 同 md5）、6 个无人引用的导出（`gl.clearTarget`、`image.portraitBytes`、`model.WEAPONS/ONLINE/roleOf`、`transition.TURN_MS`）、`index.html:311` 的 `band__media`。
-- 结果（1440×900 冷缓存，各 3 次区间）：传输 3087 KB → 540 KB（−82.5%），请求 33 → 17，FCP 400–544 → 340–392 ms，TBT 峰值 817 → 294 ms，LCP 544 → 392 ms。
+- 结果（1440×900、全新浏览器配置冷缓存，同一套静态服务 A/B）：1451 KB / 32 请求 → 535 KB / 15 请求（−63.1% / −53%）；旧代码首访还会另拉 1751 KB 背景乐，同口径约 3.2 MB → 535 KB（−83%）。FCP 376 → 348 ms，TBT 峰值 817 → 294 ms。二次访问（字体已缓存）535 KB → 1 KB。
 - 冒烟：正常 + `prefers-reduced-motion: reduce` 各跑一遍，六屏图片 100% 补载、灯箱/手风琴/页内标签正常、console 无错误；三屏截图版式未变。
 - 经验：PowerShell 里通过 `Invoke-Expression` 传 here-string 给 node 会偶发被截断/静默失败，改补丁脚本要回读文件确认，别信 `-replace` 的返回值。
