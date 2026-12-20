@@ -74,7 +74,7 @@
   z-index: 5;
   border-radius: 0 0 3px 3px;
   background: linear-gradient(180deg, #3f2a16 0%, #7a5730 18%, #c9a777 42%, #e6cda0 52%, #b98d5a 68%, #7b5730 86%, #4a311a 100%);
-  box-shadow: 0 9px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 245, 222, 0.55);
+  box-shadow: 0 9px 24px rgba(16, 10, 4, 0.4), inset 0 1px 0 rgba(255, 245, 222, 0.55);
 }
 .tide__rod::before,
 .tide__rod::after {
@@ -86,7 +86,7 @@
   border-radius: 50%;
   transform: translateY(-50%);
   background: radial-gradient(circle at 34% 30%, #f1d7ac, #9c7040 58%, #4a3017 100%);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 6px 14px rgba(16, 10, 4, 0.38);
 }
 .tide__rod::before { left: clamp(14px, 2vw, 30px); }
 .tide__rod::after { right: clamp(14px, 2vw, 30px); }

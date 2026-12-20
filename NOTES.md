@@ -43,3 +43,11 @@
 - 根因：`.tx__panel` 的「关闭动效」规则是 `animation: … !important`（transition.css:509、:523），而 `restart()` 里写的是不带 flag 的内联 `animation: none` —— 内联声明没有 important 就输给带 important 的样式表规则，等于没清，动画一直停在上一次的 `forwards` 末帧（opacity 0），于是第二次起壳子根本不可见。
 - 修法：`restart()` 先对 `getAnimations()` 逐个 `cancel()`（直接丢弃 CSS 动画，下一帧按样式表重建），再把内联清理改成 `style.setProperty('animation','none','important')` → `void offsetWidth` → `removeProperty`。
 - 探针教训：`deck.goTo()` 对「点当前页」是 no-op，用连点同一页去测重复转场会得到假阴性（动画对象都不变、startTime 不更新）。测重复必须换页。
+## 2026-12-20 整体配色转暖
+- 令牌层（`src/styles/base.css`）：底色由冷黑 `#05080b` 改为暖黑 `#14100b`，三级舞台 `--bg-2: #1c1610` / `--bg-3: #251d15` / `--panel: #1b130c`；强调色由青 `#2bb8e8` 改为老铜 `--cyan: #c4915d`，亮端 `--cyan-2: #f6d6a8`（烛火），深端 `--cyan-deep: #8a5c31`；正文 `--white: #f6efe2`（宣纸白）。
+- 变量名沿用 `--cyan*` 没有重命名：全站 200+ 处引用，改名收益低、风险高；已在该变量块上方加注释说明「名字是历史包袱，色相已是暖铜」。
+- 墨/纸体系同步转暖：`--ink-950..600` 由冷灰改为 `#0a0806 → #383026` 的暖褐阶；`--mist` `#c9c3b6`、`--cinnabar` `#a64433`、`--gold` `#cfae7c`、`--jade` `#9aa683`。
+- 硬编码字面量做了一次映射迁移（`rgba(5,8,11,·)`→`rgba(20,16,11,·)`、`rgba(43,184,232,·)`→`rgba(192,138,88,·)` 等），冷色（b > r+6）用 HSL 规则再统一拉到暖区间：绿色系压到 `h≈92°` 保持「在线」语义，其余压到 `h≈26–40°`，饱和度按亮度分档限幅，避免荧光感。
+- 照片统一加暖调分级：大背景板 `sepia(0.5) saturate(×1.22)`（`hero.css:19`、`intel.css:20`、`roster.css:23`、`world.css:18`），内容图 `sepia(0.46–0.6) saturate(×1.1)`（`media.css`/`more.css`/`gallery.css`/`craft.css`/`join.css`/`members.css`/`paper.css`）。用 canvas 采样验证：`#media` 首图平均色由 `(46,78,108)`（冷蓝）变为 `(81,80,69)`（暖褐）。
+- `index.html` 的 `theme-color` 同步改 `#14100b`。
+- 校验：1440/1280/390 三档逐页截图过一遍（index/intel/roster/world/media/more + 登记弹窗 + 转场遮罩），文字对比度与版式未受影响。

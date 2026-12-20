@@ -34,25 +34,25 @@
   max-width: 100%;
   max-height: calc(100svh - 150px);
   object-fit: contain;
-  box-shadow: 0 34px 100px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 34px 100px rgba(16, 10, 4, 0.7), 0 0 0 1px rgba(255, 246, 232, 0.08);
   animation: lightImg 0.55s var(--ease-out) both;
 }
 @keyframes lightImg { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
-.light figcaption { display: flex; align-items: baseline; gap: 12px; font-size: 0.8rem; letter-spacing: 0.16em; color: rgba(238, 244, 246, 0.86); }
-.light figcaption i { font-family: var(--font-display); font-style: normal; font-size: 0.66rem; letter-spacing: 0.2em; color: rgba(238, 244, 246, 0.46); }
+.light figcaption { display: flex; align-items: baseline; gap: 12px; font-size: 0.8rem; letter-spacing: 0.16em; color: rgba(245, 237, 224, 0.86); }
+.light figcaption i { font-family: var(--font-display); font-style: normal; font-size: 0.66rem; letter-spacing: 0.2em; color: rgba(245, 237, 224, 0.46); }
 .light figcaption em { margin-left: auto; font-family: var(--font-mono); font-style: normal; font-size: 0.66rem; letter-spacing: 0.12em; color: var(--cyan); }
 .light__nav {
   display: grid;
   place-items: center;
   width: 46px; height: 46px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 246, 232, 0.24);
   border-radius: 50%;
   font-family: var(--font-display);
   font-size: 1.1rem;
   color: var(--white);
   transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
 }
-.light__nav:hover { background: var(--cyan); color: #04141c; border-color: var(--cyan); }
+.light__nav:hover { background: var(--cyan); color: #1a0f06; border-color: var(--cyan); }
 .light__nav--prev { justify-self: start; }
 .light__nav--next { justify-self: end; }
 .light__close {
@@ -61,14 +61,14 @@
   right: clamp(14px, 3vw, 28px);
   z-index: 2;
   width: 42px; height: 42px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 246, 232, 0.24);
   border-radius: 50%;
   transition: background-color 0.35s ease, border-color 0.35s ease;
 }
 .light__close span { position: absolute; top: 50%; left: 12px; width: 18px; height: 1px; background: var(--white); }
 .light__close span:first-child { transform: rotate(45deg); }
 .light__close span:last-child { transform: rotate(-45deg); }
-.light__close:hover { background: rgba(43, 184, 232, 0.16); border-color: var(--cyan); }
+.light__close:hover { background: rgba(192, 138, 88, 0.16); border-color: var(--cyan); }
 
 /* toast */
 .toast {
@@ -77,8 +77,8 @@
   bottom: 28px;
   z-index: 150;
   padding: 10px 18px;
-  border: 1px solid rgba(43, 184, 232, 0.45);
-  background: rgba(6, 12, 17, 0.94);
+  border: 1px solid rgba(192, 138, 88, 0.45);
+  background: rgba(14, 12, 9, 0.94);
   font-size: 0.73rem;
   letter-spacing: 0.14em;
   color: var(--white);

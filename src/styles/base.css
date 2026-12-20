@@ -2,54 +2,58 @@
    远山 · design tokens & base (deck edition)
    ============================================================ */
 :root {
-  /* dark stage */
-  --bg: #05080b;
-  --bg-2: #0a1015;
-  --bg-3: #0e161d;
-  --panel: #0b1218;
+  /* ---- 暖调舞台 -------------------------------------------------
+     命名沿用建国初的 --cyan*，实际色相已全部移到暖铜区间；
+     刻意不做冷灰，最深处保留 20° 上下的暖黑，图片不会显得脏。
+     ---------------------------------------------------------------- */
+  --bg: #14100b;
+  --bg-2: #1c1610;
+  --bg-3: #251d15;
+  --panel: #1b130c;
 
-  --cyan: #2bb8e8;
-  --cyan-2: #7fe0ff;
-  --cyan-deep: #0f7ea6;
+  /* accent —— 老铜 / 烛火 */
+  --cyan: #c4915d;
+  --cyan-2: #f6d6a8;
+  --cyan-deep: #8a5c31;
 
-  --white: #eef4f6;
-  --white-dim: rgba(238, 244, 246, 0.68);
-  --white-faint: rgba(238, 244, 246, 0.42);
-  --white-ghost: rgba(238, 244, 246, 0.07);
+  --white: #f6efe2;
+  --white-dim: rgba(246, 239, 226, 0.7);
+  --white-faint: rgba(246, 239, 226, 0.44);
+  --white-ghost: rgba(246, 239, 226, 0.07);
 
-  --line: rgba(255, 255, 255, 0.14);
-  --line-soft: rgba(255, 255, 255, 0.07);
+  --line: rgba(246, 239, 226, 0.15);
+  --line-soft: rgba(246, 239, 226, 0.075);
 
   /* legacy / paper (dialogs & roster forms) */
-  --ink-950: #070809;
-  --ink-900: #0b0d0e;
-  --ink-850: #0e1112;
-  --ink-800: #131718;
-  --ink-700: #1b2021;
-  --ink-600: #262d2e;
+  --ink-950: #0a0806;
+  --ink-900: #12100c;
+  --ink-850: #1a1611;
+  --ink-800: #221d16;
+  --ink-700: #2b241c;
+  --ink-600: #383026;
 
-  --paper-50: #f8f3e8;
-  --paper-100: #f1e9da;
-  --paper-200: #e9dfcd;
-  --paper-300: #ddcfb6;
-  --paper-400: #c9b795;
+  --paper-50: #faf5e9;
+  --paper-100: #f3ebdb;
+  --paper-200: #ebdfca;
+  --paper-300: #dfcfb2;
+  --paper-400: #cbb68f;
 
-  --ink-text: #1e1b16;
-  --ink-soft: #4c463b;
-  --ink-faint: rgba(30, 27, 22, 0.52);
+  --ink-text: #241f18;
+  --ink-soft: #554d3f;
+  --ink-faint: rgba(36, 31, 24, 0.52);
 
-  --mist: #c3c9c4;
-  --mist-dim: #8e9792;
-  --paper-dim: rgba(241, 233, 218, 0.66);
+  --mist: #c9c3b6;
+  --mist-dim: #97907f;
+  --paper-dim: rgba(243, 235, 219, 0.68);
 
-  --cinnabar: #a3342a;
-  --cinnabar-lit: #c14b36;
-  --gold: #c7a97b;
-  --jade: #7f9a8f;
+  --cinnabar: #a64433;
+  --cinnabar-lit: #c4614a;
+  --gold: #cfae7c;
+  --jade: #9aa683;
 
-  --line-ink: rgba(241, 233, 218, 0.14);
-  --line-ink-soft: rgba(241, 233, 218, 0.08);
-  --line-paper: rgba(30, 27, 22, 0.16);
+  --line-ink: rgba(243, 235, 219, 0.14);
+  --line-ink-soft: rgba(243, 235, 219, 0.08);
+  --line-paper: rgba(36, 31, 24, 0.16);
 
   --font-cn: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --font-en: "Cormorant Garamond", "EB Garamond", "Times New Roman", serif;
@@ -117,15 +121,15 @@ p { text-wrap: pretty; }
 strong { font-weight: 700; }
 [hidden] { display: none !important; }
 
-::selection { background: var(--cyan); color: #04141c; }
+::selection { background: var(--cyan); color: #1a0f06; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 246, 232, 0.2);
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.34); }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 246, 232, 0.34); }
 
 :focus-visible {
   outline: 2px solid var(--cyan);
@@ -158,7 +162,7 @@ strong { font-weight: 700; }
   z-index: 200;
   padding: 10px 18px;
   background: var(--cyan);
-  color: #04141c;
+  color: #1a0f06;
   font-size: 0.85rem;
   letter-spacing: 0.12em;
   transform: translateY(-160%);
@@ -181,6 +185,6 @@ strong { font-weight: 700; }
   margin-top: 10px;
   font-size: var(--fs-micro);
   letter-spacing: 0.08em;
-  color: rgba(238, 244, 246, 0.36);
+  color: rgba(245, 237, 224, 0.36);
   line-height: 1.85;
 }

@@ -16,7 +16,7 @@
   object-fit: cover;
   object-position: 50% 46%;
   transform: scale(1.06);
-  filter: saturate(1.08) contrast(1.04) brightness(0.92);
+  filter: sepia(0.5) saturate(1.32) contrast(1.04) brightness(0.92);
   transition: transform 2.4s var(--ease-out);
 }
 .hero.is-ready .hero__bg img { transform: scale(1.005); }
@@ -27,8 +27,8 @@
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(5, 8, 11, 0.93) 0%, rgba(5, 8, 11, 0.74) 24%, rgba(5, 8, 11, 0.24) 52%, rgba(5, 8, 11, 0.05) 72%, rgba(5, 8, 11, 0.45) 100%),
-    linear-gradient(180deg, rgba(5, 8, 11, 0.82) 0%, rgba(5, 8, 11, 0) 22%, rgba(5, 8, 11, 0) 62%, rgba(5, 8, 11, 0.9) 100%);
+    linear-gradient(90deg, rgba(20, 16, 11, 0.93) 0%, rgba(20, 16, 11, 0.74) 24%, rgba(20, 16, 11, 0.24) 52%, rgba(20, 16, 11, 0.05) 72%, rgba(20, 16, 11, 0.45) 100%),
+    linear-gradient(180deg, rgba(20, 16, 11, 0.82) 0%, rgba(20, 16, 11, 0) 22%, rgba(20, 16, 11, 0) 62%, rgba(20, 16, 11, 0.9) 100%);
 }
 
 .hero__glow {
@@ -36,7 +36,7 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(46vw 46vw at var(--mx, 68%) var(--my, 36%), rgba(43, 184, 232, 0.2), rgba(43, 184, 232, 0.05) 42%, transparent 68%);
+  background: radial-gradient(46vw 46vw at var(--mx, 68%) var(--my, 36%), rgba(192, 138, 88, 0.2), rgba(192, 138, 88, 0.05) 42%, transparent 68%);
   mix-blend-mode: screen;
   transition: background-position 0.4s linear;
 }
@@ -79,13 +79,13 @@
   line-height: 0.94;
   letter-spacing: 0.1em;
   color: var(--white);
-  text-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 60px rgba(43, 184, 232, 0.14);
+  text-shadow: 0 24px 80px rgba(16, 10, 4, 0.55), 0 0 60px rgba(192, 138, 88, 0.14);
   white-space: nowrap;
 }
 .hero__title .ch { display: inline-block; }
 .hero__title .ch:last-child {
   color: transparent;
-  background: linear-gradient(180deg, #ffffff 8%, #bfeeff 46%, var(--cyan) 100%);
+  background: linear-gradient(180deg, #ffffff 8%, #efe4cf 46%, var(--cyan) 100%);
   -webkit-background-clip: text;
   background-clip: text;
 }
@@ -107,7 +107,7 @@
   flex: none;
   width: clamp(34px, 4.2vw, 64px);
   height: 2px;
-  background: linear-gradient(90deg, var(--cyan), rgba(43, 184, 232, 0.1));
+  background: linear-gradient(90deg, var(--cyan), rgba(192, 138, 88, 0.1));
 }
 
 .hero__desc {
@@ -116,7 +116,7 @@
   font-size: clamp(0.86rem, 0.98vw, 0.98rem);
   line-height: 2;
   letter-spacing: 0.04em;
-  color: rgba(238, 244, 246, 0.7);
+  color: rgba(245, 237, 224, 0.7);
   text-wrap: pretty;
 }
 
@@ -178,15 +178,15 @@
   inset: 0;
   border-radius: inherit;
   background:
-    radial-gradient(120% 78% at 16% 2%, rgba(238, 248, 252, 0.16), rgba(238, 248, 252, 0) 56%),
-    linear-gradient(155deg, rgba(226, 240, 246, 0.16), rgba(226, 240, 246, 0.045) 36%, rgba(8, 13, 17, 0.36) 72%, rgba(8, 13, 17, 0.54));
+    radial-gradient(120% 78% at 16% 2%, rgba(252, 244, 231, 0.16), rgba(252, 244, 231, 0) 56%),
+    linear-gradient(155deg, rgba(246, 236, 220, 0.16), rgba(246, 236, 220, 0.045) 36%, rgba(15, 13, 10, 0.36) 72%, rgba(15, 13, 10, 0.54));
   box-shadow:
-    0 52px 112px -38px rgba(0, 0, 0, 0.84),
-    0 16px 34px -16px rgba(0, 0, 0, 0.64),
-    0 0 72px -34px rgba(150, 212, 232, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
-    inset 0 0 0 1px rgba(240, 248, 252, 0.34);
+    0 52px 112px -38px rgba(16, 10, 4, 0.84),
+    0 16px 34px -16px rgba(16, 10, 4, 0.64),
+    0 0 72px -34px rgba(223, 200, 159, 0.4),
+    inset 0 1px 0 rgba(255, 246, 232, 0.28),
+    inset 0 -1px 0 rgba(16, 10, 4, 0.42),
+    inset 0 0 0 1px rgba(253, 245, 233, 0.34);
   backdrop-filter: blur(18px) saturate(1.24);
   -webkit-backdrop-filter: blur(18px) saturate(1.24);
 }
@@ -196,8 +196,8 @@
   inset: var(--glass-bev);
   overflow: hidden;
   border-radius: calc(var(--glass-r) - var(--glass-bev) * 0.6);
-  background: #080d11;
-  box-shadow: inset 0 0 0 1px rgba(238, 244, 246, 0.12), inset 0 28px 64px -30px rgba(0, 0, 0, 0.85);
+  background: #0f0d0a;
+  box-shadow: inset 0 0 0 1px rgba(245, 237, 224, 0.12), inset 0 28px 64px -30px rgba(16, 10, 4, 0.85);
 }
 .hero__glass-shot img {
   display: block;
@@ -205,14 +205,14 @@
   height: 100%;
   object-fit: cover;
   object-position: 50% 24%;
-  filter: saturate(0.94) contrast(1.06) brightness(0.97);
+  filter: sepia(0.5) saturate(1.15) contrast(1.06) brightness(0.97);
   transform: scale(1.03);
 }
 
 .hero__glass-sheen {
   position: absolute;
   inset: -30% -16%;
-  background: linear-gradient(104deg, transparent 34%, rgba(255, 255, 255, 0.05) 43%, rgba(224, 246, 255, 0.3) 50%, rgba(255, 255, 255, 0.05) 57%, transparent 66%);
+  background: linear-gradient(104deg, transparent 34%, rgba(255, 246, 232, 0.05) 43%, rgba(247, 239, 232, 0.3) 50%, rgba(255, 246, 232, 0.05) 57%, transparent 66%);
   mix-blend-mode: screen;
   transform: translate3d(-56%, 0, 0);
   animation: glass-sheen 9.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
@@ -228,14 +228,14 @@
   border-radius: inherit;
   padding: calc(var(--glass-bev) * 0.45);
   background: conic-gradient(from 206deg,
-      rgba(255, 255, 255, 0.66),
-      rgba(198, 238, 252, 0.34) 38deg,
-      rgba(126, 190, 218, 0.18) 92deg,
-      rgba(255, 255, 255, 0.09) 146deg,
-      rgba(255, 255, 255, 0.52) 194deg,
-      rgba(212, 244, 255, 0.3) 246deg,
-      rgba(126, 196, 224, 0.14) 300deg,
-      rgba(255, 255, 255, 0.66) 360deg);
+      rgba(255, 246, 232, 0.66),
+      rgba(240, 230, 210, 0.34) 38deg,
+      rgba(209, 170, 135, 0.18) 92deg,
+      rgba(255, 246, 232, 0.09) 146deg,
+      rgba(255, 246, 232, 0.52) 194deg,
+      rgba(244, 237, 223, 0.3) 246deg,
+      rgba(214, 171, 136, 0.14) 300deg,
+      rgba(255, 246, 232, 0.66) 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -258,7 +258,7 @@ html[data-fx='off'] .hero__glass-bob,
 html[data-fx='off'] .hero__glass-sheen { animation: none; }
 
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-  .hero__glass-bezel { background-color: rgba(16, 23, 29, 0.72); }
+  .hero__glass-bezel { background-color: rgba(27, 22, 18, 0.72); }
 }
 .hero__foot {
   position: absolute;
@@ -297,10 +297,10 @@ html[data-fx='off'] .hero__glass-sheen { animation: none; }
 .hero__meta li:first-child b { color: var(--cyan); }
 .hero__meta li i { font-style: normal; font-size: 0.64rem; color: var(--white-faint); }
 
-.hero__legal { font-size: 0.64rem; letter-spacing: 0.12em; color: rgba(238, 244, 246, 0.38); line-height: 1.8; }
+.hero__legal { font-size: 0.64rem; letter-spacing: 0.12em; color: rgba(245, 237, 224, 0.38); line-height: 1.8; }
 .hero__legal button {
   padding: 0 2px;
-  border-bottom: 1px solid rgba(43, 184, 232, 0.4);
+  border-bottom: 1px solid rgba(192, 138, 88, 0.4);
   color: var(--cyan);
   font-size: inherit;
   letter-spacing: inherit;
@@ -312,7 +312,7 @@ html[data-fx='off'] .hero__glass-sheen { animation: none; }
   bottom: clamp(64px, 9vh, 92px);
   z-index: 1;
   font-size: clamp(4.6rem, 15.5vw, 15rem);
-  color: rgba(238, 244, 246, 0.04);
+  color: rgba(245, 237, 224, 0.04);
 }
 
 @media (max-width: 1100px) {
@@ -324,7 +324,7 @@ html[data-fx='off'] .hero__glass-sheen { animation: none; }
   .hero__bg img { object-position: 52% 30%; }
   .hero__veil {
     background:
-      linear-gradient(180deg, rgba(5, 8, 11, 0.78) 0%, rgba(5, 8, 11, 0.3) 26%, rgba(5, 8, 11, 0.55) 58%, rgba(5, 8, 11, 0.96) 100%);
+      linear-gradient(180deg, rgba(20, 16, 11, 0.78) 0%, rgba(20, 16, 11, 0.3) 26%, rgba(20, 16, 11, 0.55) 58%, rgba(20, 16, 11, 0.96) 100%);
   }
   /* the backdrop already carries this portrait on narrow screens; a second
      framed copy behind the headline only muddies the type */

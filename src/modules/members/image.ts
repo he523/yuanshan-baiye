@@ -27,7 +27,7 @@ function encode(image: HTMLImageElement, maxSide: number, quality: number): stri
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("这台设备的浏览器无法处理图片。");
-  ctx.fillStyle = "#0b0d0e";
+  ctx.fillStyle = "#1a130d";
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(image, 0, 0, width, height);
   const webp = canvas.toDataURL("image/webp", quality);

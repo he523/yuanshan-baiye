@@ -32,13 +32,13 @@
   pointer-events: none;
   transition: border-color 0.5s ease;
 }
-.tile__btn:hover img, .tile__btn:focus-visible img { transform: scale(1.045); filter: brightness(1.06); }
+.tile__btn:hover img, .tile__btn:focus-visible img { transform: scale(1.045); filter: sepia(0.34) brightness(1.06); }
 .tile__btn:hover::after, .tile__btn:focus-visible::after { border-color: rgba(199, 169, 123, 0.35); }
 .tile__cap {
   position: absolute;
   inset: auto 0 0;
   padding: 15px 14px 12px;
-  background: linear-gradient(180deg, transparent, rgba(7, 8, 9, 0.82));
+  background: linear-gradient(180deg, transparent, rgba(20, 14, 8, 0.82));
   font-size: 0.76rem;
   letter-spacing: 0.12em;
   text-align: left;
@@ -87,7 +87,7 @@
   max-width: 100%;
   max-height: calc(100svh - 150px);
   object-fit: contain;
-  box-shadow: 0 34px 100px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 34px 100px rgba(16, 10, 4, 0.65);
   animation: lightImg 0.55s var(--ease-out) both;
 }
 @keyframes lightImg { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
@@ -131,7 +131,7 @@
   z-index: 150;
   padding: 10px 18px;
   border: 1px solid rgba(199, 169, 123, 0.4);
-  background: rgba(7, 8, 9, 0.92);
+  background: rgba(20, 14, 8, 0.92);
   font-size: 0.73rem;
   letter-spacing: 0.14em;
   color: var(--paper-100);

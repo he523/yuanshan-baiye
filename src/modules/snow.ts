@@ -62,12 +62,12 @@ export function initSnow(canvas: HTMLCanvasElement): () => void {
       if (f.x < -10) f.x = width + 8;
       if (f.x > width + 10) f.x = -8;
       ctx.beginPath();
-      ctx.fillStyle = "rgba(244, 240, 231, " + f.alpha.toFixed(3) + ")";
+      ctx.fillStyle = "rgba(255, 243, 222, " + f.alpha.toFixed(3) + ")";
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
       if (f.r > 1.8) {
         ctx.beginPath();
-        ctx.fillStyle = "rgba(244, 240, 231, " + (f.alpha * 0.16).toFixed(3) + ")";
+        ctx.fillStyle = "rgba(255, 243, 222, " + (f.alpha * 0.16).toFixed(3) + ")";
         ctx.arc(f.x, f.y, f.r * 2.6, 0, Math.PI * 2);
         ctx.fill();
       }

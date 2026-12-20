@@ -26,8 +26,8 @@
   opacity: 0;
   mix-blend-mode: screen;
   transition: opacity 2.2s var(--ease);
-  -webkit-mask-image: radial-gradient(132% 108% at 50% 68%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 88%);
-  mask-image: radial-gradient(132% 108% at 50% 68%, #000 30%, rgba(0, 0, 0, 0.5) 62%, transparent 88%);
+  -webkit-mask-image: radial-gradient(132% 108% at 50% 68%, #000 30%, rgba(16, 10, 4, 0.5) 62%, transparent 88%);
+  mask-image: radial-gradient(132% 108% at 50% 68%, #000 30%, rgba(16, 10, 4, 0.5) 62%, transparent 88%);
 }
 .band__ink.is-on { opacity: 0.52; }
 .band__ink.is-on.is-calm { opacity: 0.46; }

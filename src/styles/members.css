@@ -49,7 +49,7 @@ html.dialog-open { overflow: hidden; }
   overflow: visible;
 }
 .mdialog::backdrop {
-  background: rgba(7, 8, 9, 0.64);
+  background: rgba(20, 14, 8, 0.64);
   backdrop-filter: blur(7px) saturate(0.82);
 }
 .mdialog[open] { animation: mdialog-in 0.52s var(--ease-out) both; }
@@ -74,7 +74,7 @@ html.dialog-open { overflow: hidden; }
   background-image: url("../assets/paper.webp");
   background-size: 512px 512px;
   background-blend-mode: multiply;
-  box-shadow: 0 42px 120px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 42px 120px rgba(16, 10, 4, 0.48);
   overscroll-behavior: contain;
 }
 .mdialog__sheet::-webkit-scrollbar { width: 8px; }
@@ -120,8 +120,8 @@ html.dialog-open { overflow: hidden; }
   margin: 0;
   overflow: hidden;
   background:
-    radial-gradient(90% 70% at 50% 22%, rgba(127, 154, 143, 0.22), transparent 66%),
-    linear-gradient(165deg, #1b2021, #0b0d0e 70%);
+    radial-gradient(90% 70% at 50% 22%, rgba(140, 154, 127, 0.22), transparent 66%),
+    linear-gradient(165deg, #1b2021, #1a130d 70%);
   color: var(--paper-200);
 }
 .mdialog__portrait::after {
@@ -140,13 +140,13 @@ html.dialog-open { overflow: hidden; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.92) contrast(1.02);
+  filter: sepia(0.6) saturate(1.27) contrast(1.02);
 }
 .mdialog__portrait.is-loading::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.08) 45%, transparent 70%) 0 0 / 220% 100% no-repeat;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 246, 232, 0.08) 45%, transparent 70%) 0 0 / 220% 100% no-repeat;
   animation: roster-shimmer 1.4s linear infinite;
 }
 .mdialog__mono {
@@ -156,7 +156,7 @@ html.dialog-open { overflow: hidden; }
   line-height: 1;
   letter-spacing: 0;
   color: rgba(241, 233, 218, 0.9);
-  text-shadow: 0 2px 40px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 40px rgba(16, 10, 4, 0.4);
 }
 .mdialog__stamp {
   display: flex;
@@ -338,7 +338,7 @@ html.dialog-open { overflow: hidden; }
 .field textarea:focus {
   outline: none;
   border-bottom-color: var(--cinnabar);
-  background-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(255, 246, 232, 0.3);
   box-shadow: 0 1px 0 var(--cinnabar);
 }
 .field input[aria-invalid="true"],
@@ -383,7 +383,7 @@ html.dialog-open { overflow: hidden; }
   margin: 0;
   overflow: hidden;
   border: 1px dashed rgba(30, 27, 22, 0.26);
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 246, 232, 0.24);
   font-size: 0.64rem;
   letter-spacing: 0.06em;
   color: var(--ink-faint);
