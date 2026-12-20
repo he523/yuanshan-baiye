@@ -124,7 +124,17 @@ $$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
   });
 });
 
-function onScreenChange(id: string): void {
+/* the screen turn: effects freeze under the cover, then hand over on reveal */
+function onTurnStart(): void {
+  pauseSnow2D();
+  fxController?.pause();
+}
+
+function onScreenCommit(id: string): void {
+  currentScreen = id;
+}
+
+function onScreenReveal(id: string): void {
   currentScreen = id;
   if (fxPref === "off") {
     pauseSnow2D();
@@ -137,7 +147,7 @@ function onScreenChange(id: string): void {
   if (fxController) fxController.resume();
 }
 
-initDeck({ onChange: onScreenChange });
+initDeck({ onChange: onScreenCommit, onTurnStart, onReveal: onScreenReveal });
 syncFxSwitch();
 if (currentScreen === "index") startSnow2D();
 

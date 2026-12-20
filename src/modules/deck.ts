@@ -1,9 +1,14 @@
 import { $, $$, clamp, prefersReducedMotion } from "./util";
 import { revealScope } from "./reveal";
+import { initTurn } from "./transition";
 
 type DeckOptions = {
-  /** Called after a screen becomes active. */
+  /** Called when a screen actually takes over (at full cover, or at once). */
   onChange?: (id: string, index: number) => void;
+  /** Called the moment a turn starts, before anything moves. */
+  onTurnStart?: (from: string, to: string) => void;
+  /** Called when the cover starts to lift off the new screen. */
+  onReveal?: (id: string, index: number) => void;
 };
 
 type DeckApi = {
@@ -25,6 +30,7 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
   }
 
   const ids = screens.map((el) => el.id);
+  const turn = initTurn();
   let index = -1;
   let lockedUntil = 0;
 
@@ -47,6 +53,13 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
 
   const navLinks = $$<HTMLAnchorElement>("[data-nav]");
 
+  /* where the pointer last was: the ink turn blooms from there */
+  const pointer = { x: 0.64, y: 0.42 };
+  window.addEventListener("pointermove", (event) => {
+    pointer.x = event.clientX / Math.max(1, window.innerWidth);
+    pointer.y = event.clientY / Math.max(1, window.innerHeight);
+  }, { passive: true });
+
   const setActiveNav = (id: string): void => {
     navLinks.forEach((link) => {
       const on = link.dataset.nav === id;
@@ -63,10 +76,8 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     return false;
   };
 
-  const goTo = (target: string | number, silent = false): void => {
-    let next = typeof target === "number" ? target : ids.indexOf(target);
-    if (next < 0 || next >= screens.length) return;
-    next = clamp(next, 0, screens.length - 1);
+  /* the actual swap: runs under full cover, or immediately when there is no cover */
+  const apply = (next: number, silent: boolean): void => {
     const changed = next !== index;
     index = next;
     const active = screens[index];
@@ -101,6 +112,33 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     }
 
     options.onChange?.(id, index);
+  };
+
+  const goTo = (target: string | number, silent = false): void => {
+    let next = typeof target === "number" ? target : ids.indexOf(target);
+    if (next < 0 || next >= screens.length) return;
+    next = clamp(next, 0, screens.length - 1);
+    if (next === index) return;
+
+    /* first paint, and anyone who asked for calm, get a straight cut */
+    if (index < 0 || prefersReducedMotion()) {
+      apply(next, silent);
+      options.onReveal?.(ids[next], next);
+      return;
+    }
+    if (turn.busy()) return;
+
+    const dir: "fwd" | "back" = next > index ? "fwd" : "back";
+    options.onTurnStart?.(ids[index], ids[next]);
+    turn.play({
+      to: screens[next],
+      index: next,
+      total: screens.length,
+      dir,
+      origin: pointer,
+      commit: () => apply(next, silent),
+      reveal: () => options.onReveal?.(ids[next], next),
+    });
   };
 
   const step = (delta: number): void => {
@@ -139,7 +177,7 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     }
     event.preventDefault();
     const now = performance.now();
-    if (now < lockedUntil) return;
+    if (now < lockedUntil || turn.busy()) return;
     wheelAccum += delta;
     window.clearTimeout(wheelReset);
     wheelReset = window.setTimeout(() => { wheelAccum = 0; }, 180);
@@ -148,13 +186,13 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     wheelAccum = 0;
     const before = index;
     step(dir);
-    if (index !== before) lockedUntil = now + (prefersReducedMotion() ? 320 : 950);
+    if (index !== before || turn.busy()) lockedUntil = now + (prefersReducedMotion() ? 320 : 950);
   }, { passive: false });
 
   /* ---- keyboard ---- */
   window.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (isOverlayOpen()) return;
+    if (isOverlayOpen() || turn.busy()) return;
     const target = event.target as Element | null;
     if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
 
@@ -214,7 +252,7 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
   }, { passive: true });
 
   window.addEventListener("touchend", (event) => {
-    if (isOverlayOpen()) return;
+    if (isOverlayOpen() || turn.busy()) return;
     const touch = event.changedTouches[0];
     if (!touch) return;
     const dx = touch.clientX - touchX;
@@ -236,6 +274,7 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     const id = raw.slice(1);
     if (!id || !ids.includes(id)) return;
     event.preventDefault();
+    if (turn.busy()) return;
     goTo(id);
   });
 
@@ -246,11 +285,11 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
   };
   window.addEventListener("hashchange", () => {
     const next = fromHash();
-    if (next >= 0 && next !== index) goTo(next, true);
+    if (next >= 0 && next !== index && !turn.busy()) goTo(next, true);
   });
   window.addEventListener("popstate", () => {
     const next = fromHash();
-    if (next >= 0 && next !== index) goTo(next, true);
+    if (next >= 0 && next !== index && !turn.busy()) goTo(next, true);
   });
 
   const initial = fromHash();
