@@ -1,8 +1,0 @@
-{
-  "rail": true,
-  "screens": "index,intel,roster,world,media,more",
-  "navs": "#index,#intel,#roster,#world,#media,#more,#index,#intel,#roster,#world,#media,#more,#roster,#roster,#intel,#roster,#index",
-  "active": "index",
-  "fx": "off",
-  "afterClick": "{\"hash\":\"#intel\",\"active\":\"intel\",\"tx\":true}"
-}
