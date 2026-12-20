@@ -58,7 +58,7 @@
     scroll-behavior: auto !important;
   }
   [data-reveal], [data-split] .ch { opacity: 1 !important; transform: none !important; }
-  .hero__bg img, .hero__figure { transition: none !important; }
+  .hero__bg img, .hero__glass { transition: none !important; }
 }
 
 @media print {

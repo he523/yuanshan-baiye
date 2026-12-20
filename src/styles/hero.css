@@ -127,32 +127,128 @@
   margin-top: clamp(22px, 3.6vh, 38px);
 }
 
-.hero__figure {
+/* ---- liquid glass plate ------------------------------------------------
+   A frosted bezel with a photo window inset inside it; the rim is warped by
+   an SVG displacement filter so the edge reads as thick, slightly molten
+   glass. Three nested layers keep the jobs apart: .hero__glass fades in
+   (entry), .-bob drifts (idle), .-card carries the 3D angle. No two layers
+   write the same property, so nothing fights.
+   ---------------------------------------------------------------------- */
+.hero__glass {
   position: absolute;
-  right: clamp(-30px, 2.4vw, 70px);
-  bottom: 0;
+  right: clamp(56px, 6.4vw, 156px);
+  bottom: clamp(86px, 13.5vh, 128px);
   z-index: 4;
-  width: auto;
-  height: calc(100% - var(--head) + 1px);
-  max-height: 100%;
+  width: min(33vw, 500px);
+  aspect-ratio: 4 / 5;
   margin: 0;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 78%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 78%, transparent 100%);
   opacity: 0;
-  transform: translateX(3vw);
-  transition: opacity 1.6s var(--ease) 0.25s, transform 1.8s var(--ease-out) 0.25s;
+  transform: translate3d(3vw, 14px, 0);
+  transition: opacity 1.5s var(--ease) 0.2s, transform 1.7s var(--ease-out) 0.2s;
+
+  --glass-r: clamp(20px, 1.85vw, 34px);
+  --glass-bev: clamp(9px, 0.78vw, 14px);
+  --glass-tilt: 10deg;
+  --glass-tip: -1.4deg;
+  --glass-zoom: 0.8;
+  --glass-bob: 9px;
 }
-.hero.is-ready .hero__figure { opacity: 1; transform: none; }
-.hero__figure img {
-  width: auto;
+.hero.is-ready .hero__glass { opacity: 1; transform: none; }
+
+.hero__glass-bob {
   height: 100%;
-  max-width: none;
-  object-fit: contain;
-  object-position: 50% 30%;
-  filter: drop-shadow(-24px 18px 60px rgba(0, 0, 0, 0.6)) saturate(0.92) contrast(1.05);
+  animation: glass-bob 7.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
+.hero__glass-card {
+  position: relative;
+  height: 100%;
+  border-radius: var(--glass-r);
+  transform-origin: 62% 50%;
+  transform: perspective(1500px) rotateY(0deg) rotateX(0deg) scale(calc(var(--glass-zoom) * 0.94));
+  transition: transform 1.7s var(--ease-out) 0.4s;
+}
+.hero.is-ready .hero__glass-card {
+  transform: perspective(1500px) rotateY(var(--glass-tilt)) rotateX(var(--glass-tip)) scale(var(--glass-zoom));
+}
+
+.hero__glass-bezel {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 78% at 16% 2%, rgba(238, 248, 252, 0.16), rgba(238, 248, 252, 0) 56%),
+    linear-gradient(155deg, rgba(226, 240, 246, 0.16), rgba(226, 240, 246, 0.045) 36%, rgba(8, 13, 17, 0.36) 72%, rgba(8, 13, 17, 0.54));
+  box-shadow:
+    0 52px 112px -38px rgba(0, 0, 0, 0.84),
+    0 16px 34px -16px rgba(0, 0, 0, 0.64),
+    0 0 72px -34px rgba(150, 212, 232, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(238, 244, 246, 0.1);
+  backdrop-filter: blur(18px) saturate(1.24);
+  -webkit-backdrop-filter: blur(18px) saturate(1.24);
+}
+
+.hero__glass-shot {
+  position: absolute;
+  inset: var(--glass-bev);
+  overflow: hidden;
+  border-radius: calc(var(--glass-r) - var(--glass-bev) * 0.6);
+  background: #080d11;
+  box-shadow: inset 0 0 0 1px rgba(238, 244, 246, 0.12), inset 0 28px 64px -30px rgba(0, 0, 0, 0.85);
+}
+.hero__glass-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  filter: saturate(0.94) contrast(1.06) brightness(0.97);
+  transform: scale(1.03);
+}
+
+.hero__glass-sheen {
+  position: absolute;
+  inset: -30% -16%;
+  background: linear-gradient(104deg, transparent 34%, rgba(255, 255, 255, 0.05) 43%, rgba(224, 246, 255, 0.3) 50%, rgba(255, 255, 255, 0.05) 57%, transparent 66%);
+  mix-blend-mode: screen;
+  transform: translate3d(-56%, 0, 0);
+  animation: glass-sheen 9.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  pointer-events: none;
+}
+
+.hero__glass-melt {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(148deg, rgba(216, 242, 252, 0.78), rgba(216, 242, 252, 0) 30%, rgba(122, 192, 212, 0.4) 57%, rgba(255, 255, 255, 0.6));
+  filter: url(#ys-liquify);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+@keyframes glass-bob {
+  0%, 100% { translate: 0 0; rotate: -0.15deg; }
+  50% { translate: 0 calc(var(--glass-bob) * -1); rotate: 0.35deg; }
+}
+@keyframes glass-sheen {
+  0%, 14% { transform: translate3d(-56%, 0, 0); opacity: 0; }
+  30% { opacity: 1; }
+  62%, 100% { transform: translate3d(56%, 0, 0); opacity: 0; }
+}
+html[data-fx='off'] .hero__glass-bob,
+html[data-fx='off'] .hero__glass-sheen { animation: none; }
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .hero__glass-bezel { background-color: rgba(16, 23, 29, 0.72); }
+}
 .hero__foot {
   position: absolute;
   left: 0;
@@ -209,7 +305,7 @@
 }
 
 @media (max-width: 1100px) {
-  .hero__figure { right: -4vw; opacity: 0.9; }
+  .hero__glass { right: 1.6vw; width: min(34vw, 430px); --glass-bob: 7px; }
   .hero__desc { max-width: 27em; }
 }
 
@@ -219,13 +315,9 @@
     background:
       linear-gradient(180deg, rgba(5, 8, 11, 0.78) 0%, rgba(5, 8, 11, 0.3) 26%, rgba(5, 8, 11, 0.55) 58%, rgba(5, 8, 11, 0.96) 100%);
   }
-  .hero__figure {
-    right: -18vw;
-    height: 78%;
-    opacity: 0.5;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 70%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 70%, transparent 100%);
-  }
+  /* the backdrop already carries this portrait on narrow screens; a second
+     framed copy behind the headline only muddies the type */
+  .hero__glass { display: none; }
   .hero__inner { grid-template-columns: 1fr; align-items: end; padding-bottom: 120px; }
   .hero__copy { padding-bottom: 0; }
   .hero__title { font-size: clamp(4.4rem, 24vw, 8rem); }
@@ -249,4 +341,15 @@
   .hero__title { font-size: clamp(4rem, 11vw, 9rem); }
   .hero__desc { display: none; }
   .hero__copy { padding-bottom: 70px; }
+}
+
+@media (max-width: 560px) {
+  .hero__glass { display: none; }
+}
+
+/* the switch wins over the system setting, same rule as the deck turn */
+@media (prefers-reduced-motion: reduce) {
+  .hero__glass-bob, .hero__glass-sheen { animation: none !important; }
+  html[data-fx='on'] .hero__glass-bob { animation: glass-bob 7.4s cubic-bezier(0.45, 0, 0.55, 1) infinite !important; }
+  html[data-fx='on'] .hero__glass-sheen { animation: glass-sheen 9.6s cubic-bezier(0.5, 0, 0.5, 1) infinite !important; }
 }
