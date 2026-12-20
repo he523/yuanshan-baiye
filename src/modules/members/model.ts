@@ -78,17 +78,25 @@ export const joinedLabel = (value: string): string => {
 
 export const roleOf = (value: string): Role => (isRole(value) ? value : "社众");
 
-/** 客户端先挡一遍，服务端仍会再验一次。 */
-export function draftProblem(draft: MemberDraft, mode: "create" | "edit"): string | null {
+/** 出问题时该高亮哪一栏。 */
+export type DraftField = "name" | "role" | "weapon" | "playstyle" | "motto" | "joined" | "portrait";
+
+export interface DraftIssue {
+  message: string;
+  field: DraftField;
+}
+
+/** 客户端先挡一遍，服务端仍会再验一次。field 决定红哪一栏，别一股脑算到角色名头上。 */
+export function draftProblem(draft: MemberDraft, mode: "create" | "edit"): DraftIssue | null {
   const name = draft.name.trim();
-  if (name.length < 1) return "先写一个角色名。";
-  if ([...name].length > 16) return "角色名最多 16 个字。";
-  if (!isRole(draft.role)) return "职位不在名册的范围内。";
-  if (draft.weapon.length > 12) return "兵器名最多 12 个字。";
-  if (draft.playstyle.length < 1) return "至少选一项常玩。";
-  if (draft.motto.length > 40) return "江湖签名最多 40 个字。";
-  if (draft.joined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(draft.joined)) return "入伙年月格式不对。";
-  if (mode === "create" && draft.portrait && draft.portrait.length > 300000) return "形象照太大，换一张小些的。";
+  if (name.length < 1) return { message: "先写一个角色名。", field: "name" };
+  if ([...name].length > 16) return { message: "角色名最多 16 个字。", field: "name" };
+  if (!isRole(draft.role)) return { message: "职位不在名册的范围内。", field: "role" };
+  if (draft.weapon.length > 12) return { message: "兵器名最多 12 个字。", field: "weapon" };
+  if (draft.playstyle.length < 1) return { message: "至少选一项常玩。", field: "playstyle" };
+  if (draft.motto.length > 40) return { message: "江湖签名最多 40 个字。", field: "motto" };
+  if (draft.joined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(draft.joined)) return { message: "入伙年月格式不对。", field: "joined" };
+  if (mode === "create" && draft.portrait && draft.portrait.length > 300000) return { message: "形象照太大，换一张小些的。", field: "portrait" };
   return null;
 }
 

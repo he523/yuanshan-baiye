@@ -13,6 +13,7 @@ import {
   PLAYS,
   draftProblem,
   joinedLabel,
+  type DraftField,
   type Member,
   type MemberDraft,
   type Play,
@@ -102,6 +103,8 @@ export function initRoster(): void {
   const guildInput = need<HTMLInputElement>('input[name="guild"]', formDialog);
   const preview = need<HTMLElement>("[data-portrait-preview]", formDialog);
   const pickBtn = need<HTMLButtonElement>("[data-portrait-pick]", formDialog);
+  const picksEl = need<HTMLElement>(".picks", formDialog);
+  const uploadEl = need<HTMLElement>(".upload", formDialog);
   const clearBtn = need<HTMLButtonElement>("[data-portrait-clear]", formDialog);
   const fileInput = need<HTMLInputElement>("[data-portrait-file]", formDialog);
 
@@ -407,11 +410,26 @@ export function initRoster(): void {
 
   /* ---------------- 表单 ---------------- */
 
-  const setFormError = (message: string, field?: HTMLElement): void => {
+  const setFormError = (message: string, field?: HTMLElement | null): void => {
     formError.textContent = message;
-    if (field) {
-      field.setAttribute("aria-invalid", "true");
-      field.focus({ preventScroll: false });
+    if (!field) return;
+    field.setAttribute("aria-invalid", "true");
+    const focusable = field.matches("input, select, textarea, button")
+      ? field
+      : field.querySelector<HTMLElement>("input, select, textarea, button");
+    (focusable ?? field).focus({ preventScroll: false });
+  };
+
+  /** 把校验结果落到对应那一栏，而不是永远怪角色名。 */
+  const draftFieldEl = (field: DraftField): HTMLElement => {
+    switch (field) {
+      case "name": return nameInput;
+      case "role": return roleSelect;
+      case "weapon": return weaponInput;
+      case "motto": return mottoInput;
+      case "joined": return joinedInput;
+      case "playstyle": return picksEl;
+      case "portrait": return uploadEl;
     }
   };
 
@@ -419,6 +437,13 @@ export function initRoster(): void {
     formError.textContent = "";
     $$<HTMLElement>("[aria-invalid]", formDialog).forEach((el) => el.removeAttribute("aria-invalid"));
   };
+
+  /* 一动手就撤掉红字与提示：红过的栏位不该一直红着。 */
+  const clearErrorOnEdit = (): void => {
+    if (formError.textContent) clearFormError();
+  };
+  form.addEventListener("input", clearErrorOnEdit);
+  form.addEventListener("change", clearErrorOnEdit);
 
   const paintUpload = (value: string | null | undefined, member: Member | null): void => {
     preview.replaceChildren();
@@ -504,9 +529,9 @@ export function initRoster(): void {
     if (formBusy || !store) return;
     clearFormError();
     const { draft, code, code2, guild } = readDraft();
-    const problem = draftProblem(draft, formMode);
-    if (problem) {
-      setFormError(problem, nameInput);
+    const issue = draftProblem(draft, formMode);
+    if (issue) {
+      setFormError(issue.message, draftFieldEl(issue.field));
       return;
     }
     if (formMode === "create" && (code.length < 6 || code.length > 32)) {

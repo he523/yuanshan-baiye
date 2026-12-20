@@ -344,6 +344,8 @@ html.dialog-open { overflow: hidden; }
 .field input[aria-invalid="true"],
 .field select[aria-invalid="true"],
 .field textarea[aria-invalid="true"] { border-bottom-color: var(--cinnabar); background-color: rgba(163, 52, 42, 0.06); }
+.picks[aria-invalid="true"] .pick span { border-color: var(--cinnabar); color: var(--cinnabar); }
+.upload[aria-invalid="true"] .upload__preview { border-color: var(--cinnabar); }
 
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .pick { position: relative; display: inline-flex; }

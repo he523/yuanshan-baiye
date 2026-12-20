@@ -60,3 +60,24 @@
 - 换歌脚本：`npm run bgm -- "_raw/music/xxx.mp3"`（`scripts/set-bgm.mjs`）→ ffmpeg 转 44.1kHz / 立体声 / 128kbps / 响度 -16 LUFS，输出 `public/media/bgm.mp3`。
 - 转场整体放慢到 1.5 倍：`src/modules/transition.ts` 的 `C=300→450`、`D=160→240`、`R=400→600`、`LAG=20→30`；`src/styles/transition.css` 里 40 处毫秒值（含 `--tx-c/d/r` 令牌与全部 keyframes）统一 ×1.5；`src/modules/deck.ts` 的翻页锁 `950→1425ms`（静默模式仍是 480）。
 - 实测（CDP，emulate `prefers-reduced-motion: no-preference`）：`is-txing` 存活 1350ms（原 900ms），连续四次切换与回访同一页均正常；`--tx-c/d/r` 读到 `450ms / 240ms / 600ms`。静默模式总时长仍约 460ms。
+
+## 2026-12-20 背景音乐换源 · 入册校验高亮修正
+
+### 背景音乐真的换了
+- 曲目《不管正派反派，吃个年夜饭先！！》/ 小鷹（网易云 song id 2669575695）。取 B 站官方 mv（BV187UGBgESG）的音轨 30280（AAC 200kbps，时长 1:52.04），落地 `_raw/music/xiaoying.m4a`（该目录被 .gitignore 忽略）。
+- 转码走项目自己的管线：`npm run bgm -- _raw/music/xiaoying.m4a` → `public/media/bgm.mp3`（1.71 MB / 44.1kHz / 立体声 / 128kbps / loudnorm -16 LUFS / 去掉元数据）。
+- 机器上的坑：WinGet 的 `...\WinGet\Links\ffmpeg.exe` 符号链接失效（cmd 报 "The system cannot execute the specified program"），要用包内真实路径 `...\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin\ffmpeg.exe`，或把它加到 PATH 前面。
+- 下载工具：`python -m pip install --user yt-dlp`（本机原来没有 yt-dlp / youtube-dl）。
+- 验证（CDP）：浏览器只请求 `bgm.mp3` 1751 KB（旧文件 4.42 MB，一眼能分辨）；`navigator.mediaSession.playbackState === "playing"`；菜单按钮文案 "息声"（表示正在响）。
+
+### 入册表单：红标总落在"角色名"上
+- 症状：点"写入名册"后，无论哪一栏不合格，"角色名"都会报红。
+- 根因：`src/modules/roster.ts` 里 `setFormError(problem, nameInput)` —— `draftProblem()` 返回的每一句校验文案都被挂到 `nameInput` 上；而 `members.css` 只有 `[aria-invalid="true"]` 一种红态，所以看着就是角色名的错。
+- 修法：
+  - `src/modules/members/model.ts`：新增 `export type DraftField = "name" | "role" | "weapon" | "playstyle" | "motto" | "joined" | "portrait"` 与 `export interface DraftIssue { message: string; field: DraftField }`，`draftProblem()` 改返回 `DraftIssue | null`。
+  - `src/modules/roster.ts`：加 `draftFieldEl(field)` 把 field 映射到 `nameInput / roleSelect / weaponInput / mottoInput / joinedInput / picksEl(.picks) / uploadEl(.upload)`；`setFormError(message, field?)` 现在也接受容器，并自动聚焦它内部第一个可聚焦控件；`form` 上挂 `input` / `change` 委托 `clearErrorOnEdit`，一动手就撤掉红字。
+  - `src/styles/members.css`：补 `.picks[aria-invalid="true"] .pick span` 与 `.upload[aria-invalid="true"] .upload__preview` 的红边。
+- 验证（CDP，无头 Chrome + 5177）：
+  - 只缺"常玩的玩法"时 → `bad=["div.picks"]`，`input[name=name]` 下边线仍是纸色 `rgba(30,27,22,0.24)`，提示"至少选一项常玩。"。
+  - 点一个玩法 → 提示与红边同时消失（`bad=[]`）。
+  - 清空角色名再提交 → 这时才 `bad=["input[name=name]"]`，边线变朱砂 `rgb(166,68,51)`。
