@@ -1,0 +1,65 @@
+[
+  {
+    "href": "#intel",
+    "motif": "blade",
+    "panel": "tx-panel-blade-in:running tx-panel-blade-out:running",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#intel",
+    "motif": "blade",
+    "panel": "tx-panel-blade-in:running tx-panel-blade-out:running",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#intel",
+    "motif": "blade",
+    "panel": "tx-panel-blade-in:running tx-panel-blade-out:running",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#roster",
+    "motif": "plate",
+    "panel": "",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#roster",
+    "motif": "plate",
+    "panel": "",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#roster",
+    "motif": "plate",
+    "panel": "",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#world",
+    "motif": "ink",
+    "panel": "tx-panel-ink-in:running tx-panel-ink-out:running",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#world",
+    "motif": "ink",
+    "panel": "tx-panel-ink-in:running tx-panel-ink-out:running",
+    "ridge": "",
+    "txing": true
+  },
+  {
+    "href": "#world",
+    "motif": "ink",
+    "panel": "tx-panel-ink-in:running tx-panel-ink-out:running",
+    "ridge": "",
+    "txing": true
+  }
+]

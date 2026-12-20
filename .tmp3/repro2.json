@@ -1,0 +1,35 @@
+[
+  {
+    "boot": "{\"fx\":\"off\",\"cls\":null,\"motif\":null,\"txing\":false,\"op\":null,\"anims\":[]}"
+  },
+  {
+    "turn": 1,
+    "href": "#intel",
+    "mid": "{\"fx\":\"off\",\"cls\":null,\"motif\":null,\"txing\":false,\"op\":null,\"anims\":[]}"
+  },
+  {
+    "turn": 1,
+    "after": "{\"fx\":\"off\",\"cls\":null,\"motif\":null,\"txing\":false,\"op\":null,\"anims\":[]}",
+    "screen": "index"
+  },
+  {
+    "turn": 2,
+    "href": "#roster",
+    "mid": "{\"fx\":\"off\",\"cls\":null,\"motif\":null,\"txing\":false,\"op\":null,\"anims\":[]}"
+  },
+  {
+    "turn": 2,
+    "after": "{\"fx\":\"off\",\"cls\":null,\"motif\":null,\"txing\":false,\"op\":null,\"anims\":[]}",
+    "screen": "index"
+  },
+  {
+    "turn": 3,
+    "href": "#world",
+    "mid": "{\"fx\":\"off\",\"cls\":null,\"motif\":null,\"txing\":false,\"op\":null,\"anims\":[]}"
+  },
+  {
+    "turn": 3,
+    "after": "{\"fx\":\"off\",\"cls\":null,\"motif\":null,\"txing\":false,\"op\":null,\"anims\":[]}",
+    "screen": "index"
+  }
+]

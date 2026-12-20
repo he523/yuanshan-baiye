@@ -1,0 +1,44 @@
+[
+  {
+    "href": "#intel",
+    "motif": "blade",
+    "panel": "tx-panel-blade-in,tx-panel-blade-out",
+    "child": "tx-slash",
+    "screen": "index"
+  },
+  {
+    "href": "#roster",
+    "motif": "blade",
+    "panel": "",
+    "child": "",
+    "screen": "intel"
+  },
+  {
+    "href": "#world",
+    "motif": "ink",
+    "panel": "tx-panel-ink-in,tx-panel-ink-out",
+    "child": "tx-ring",
+    "screen": "intel"
+  },
+  {
+    "href": "#media",
+    "motif": "ink",
+    "panel": "",
+    "child": "",
+    "screen": "world"
+  },
+  {
+    "href": "#more",
+    "motif": "gate",
+    "panel": "",
+    "child": "tx-gate-in-l,tx-gate-out-l",
+    "screen": "world"
+  },
+  {
+    "href": "#index",
+    "motif": "gate",
+    "panel": "",
+    "child": "",
+    "screen": "more"
+  }
+]

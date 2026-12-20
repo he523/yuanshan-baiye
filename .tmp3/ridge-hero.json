@@ -1,0 +1,31 @@
+{
+  "ridge": [
+    {
+      "pass": 0,
+      "motif": "ridge",
+      "running": 3,
+      "total": 21,
+      "names": "tx-ridge-rise"
+    },
+    {
+      "pass": 1,
+      "motif": "ridge",
+      "running": 0,
+      "total": 21,
+      "names": "tx-ridge-rise"
+    },
+    {
+      "pass": 2,
+      "motif": "ridge",
+      "running": 0,
+      "total": 21,
+      "names": "tx-ridge-rise"
+    }
+  ],
+  "hero": {
+    "scale": 0.935567,
+    "bobMin": -27,
+    "bobMax": -0.00376838,
+    "n": 40
+  }
+}

@@ -45,15 +45,10 @@ const MOTIF: Record<string, string> = {
   more: "gate",
 };
 
-const RESTART = [
-  ".tx__panel",
-  ".tx__motif > i",
-  ".tx__plate",
-  ".tx__plate .tx__cn span",
-  ".tx__plate .tx__bar-line i",
-  ".tx__ticks",
-  ".tx__flash",
-].join(", ");
+/* Every animated node, whole subtrees included: listing children one by one
+   meant a motif whose parts were tagged differently (ridge's <i> vs the panels
+   own pseudo layers) silently kept its finished animation on later turns. */
+const RESTART = [".tx__panel", ".tx__panel *", ".tx__plate", ".tx__plate *", ".tx__ticks", ".tx__flash"].join(", ");
 
 let layer: HTMLElement | null = null;
 let plateNo: HTMLElement | null = null;
@@ -148,6 +143,36 @@ function finish(): void {
   if (layer) layer.classList.remove("is-on");
 }
 
+/** Kill every turn animation so the stylesheet can start it again.
+    Two things have to be cleared, and neither is enough on its own:
+    1. `cancel()` on the running/finished animations — the calm and
+       reduced-motion rules declare `animation: … !important`, so an inline
+       `animation: none` without the flag is silently ignored and the rule
+       would sit forever on its forwards-filled end frame (opacity 0);
+    2. the inline `animation: none !important` → reflow → remove dance, which
+       rebuilds the animation on the same nodes for the motif-scoped rules.
+    (Clicking the nav of the page you are already on is a no-op in `goTo`, so
+    a repeated turn is only produced by actually changing pages.) */
+function restart(root: HTMLElement): void {
+  const moving = Array.prototype.slice.call(root.querySelectorAll(RESTART)) as HTMLElement[];
+  for (let i = 0; i < moving.length; i += 1) {
+    const anims = moving[i].getAnimations();
+    for (let k = 0; k < anims.length; k += 1) {
+      /* cancel() drops a CSS animation outright; the next style pass rebuilds
+         it from the stylesheet and it plays from 0 again. This is the only
+         path that also survives `!important` calm rules and motif-scoped
+         animations (`.tx[data-motif='ridge'] .tx__ridge`), which an inline
+         `animation: none` re-set would otherwise leave finished. */
+      anims[k].cancel();
+    }
+    moving[i].style.setProperty("animation", "none", "important");
+  }
+  void root.offsetWidth;
+  for (let i = 0; i < moving.length; i += 1) moving[i].style.removeProperty("animation");
+  void root.offsetWidth;
+
+}
+
 function play(spec: TurnSpec): void {
   if (!layer) build();
   const root = layer as HTMLElement;
@@ -199,11 +224,7 @@ function play(spec: TurnSpec): void {
 
   document.documentElement.classList.add("is-txing");
 
-  /* kill every turn animation and let the stylesheet start it again */
-  const moving = Array.prototype.slice.call(root.querySelectorAll(RESTART)) as HTMLElement[];
-  for (let i = 0; i < moving.length; i += 1) moving[i].style.animation = "none";
-  void root.offsetWidth;
-  for (let i = 0; i < moving.length; i += 1) moving[i].style.animation = "";
+  restart(root);
 
   root.classList.add("is-on");
 

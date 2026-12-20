@@ -151,8 +151,8 @@
   --glass-bev: clamp(9px, 0.78vw, 14px);
   --glass-tilt: 10deg;
   --glass-tip: -1.4deg;
-  --glass-zoom: 0.8;
-  --glass-bob: 9px;
+  --glass-zoom: 0.95;
+  --glass-bob: 27px;
 }
 .hero.is-ready .hero__glass { opacity: 1; transform: none; }
 
@@ -316,7 +316,7 @@ html[data-fx='off'] .hero__glass-sheen { animation: none; }
 }
 
 @media (max-width: 1100px) {
-  .hero__glass { right: 1.6vw; width: min(34vw, 430px); --glass-bob: 7px; }
+  .hero__glass { right: 1.6vw; width: min(34vw, 430px); --glass-bob: 21px; }
   .hero__desc { max-width: 27em; }
 }
 
