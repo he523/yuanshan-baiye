@@ -27,9 +27,13 @@ export interface MemberStore {
 
 type SupabaseConfig = { url: string; key: string };
 
-const LIST_FIELDS = "id,name,role,school,power,explore,playstyle,online,joined,motto,created_at";
-const LEGACY_LIST_FIELDS = "id,name,role,weapon,power,explore,playstyle,online,joined,motto,created_at";
+const LIST_FIELDS = "id,name,role,school,power,explore,playstyle,online,joined,motto,created_at,updated_at";
+const LEGACY_LIST_FIELDS = "id,name,role,weapon,power,explore,playstyle,online,joined,motto,created_at,updated_at";
 const RPC = "/rest/v1/rpc/";
+/* 云端表有没有 school 列：本标签页记住一次，避免每次进站都先发一条注定 400 的探测。
+   否定结论带 6 小时时效：线上库补上列后不用清缓存，过期自动重探。 */
+const SCHEMA_TTL = 6 * 60 * 60 * 1000;
+const SCHEMA_KEY = "ys-members-school-column";
 const TABLE = "/rest/v1/members";
 
 const ERROR_TEXT: Record<string, string> = {
@@ -130,6 +134,23 @@ function patchOf(patch: MemberPatch, includeSchool = true): Record<string, unkno
   return payload;
 }
 
+/** 读回上次的探测结论；否定结论过期或格式老旧时当作没记过，重探一次。 */
+function readSchemaCache(): boolean | null {
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(SCHEMA_KEY);
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+  if (raw === "1") return true;
+  const cut = raw.indexOf(":");
+  if (cut < 0) return null;
+  const at = Number(raw.slice(cut + 1));
+  if (!Number.isFinite(at) || Date.now() - at > SCHEMA_TTL) return null;
+  return false;
+}
+
 class CloudStore implements MemberStore {
   readonly status = "cloud" as const;
   readonly writable = true;
@@ -138,6 +159,16 @@ class CloudStore implements MemberStore {
 
   constructor(config: SupabaseConfig) {
     this.#config = config;
+    this.#schoolColumn = readSchemaCache();
+  }
+
+  #setSchoolColumn(value: boolean): void {
+    this.#schoolColumn = value;
+    try {
+      sessionStorage.setItem(SCHEMA_KEY, value ? "1" : "0:" + Date.now());
+    } catch {
+      /* 隐私模式下写不进去，只是退回每次探测一遍。 */
+    }
   }
 
   /** 所有 REST 请求共用 8 秒超时，避免骨架屏无限转圈。 */
@@ -172,18 +203,21 @@ class CloudStore implements MemberStore {
   }
 
   async list(): Promise<Member[]> {
-    /* 线上旧表仍有 weapon、未必有 school；先读兼容列，避免每次加载先打一条 400。
-       新装 schema 若已移除 weapon，再回退到 school。 */
-    let attempt = await this.#listAttempt(LEGACY_LIST_FIELDS);
-    if (attempt.rows === undefined) {
+    /* 新装 schema 以 school 列为准，旧表只有 weapon。先用 school 探一次并记住结论，
+       之后每条请求只走一种列。（旧实现固定先读 weapon：表里明明有 school 也永远读不到，
+       双选流派只是靠 weapon 里顺手存的流派名兜回来的。） */
+    const useSchool = this.#schoolColumn !== false;
+    let attempt = await this.#listAttempt(useSchool ? LIST_FIELDS : LEGACY_LIST_FIELDS);
+    if (attempt.rows !== undefined) this.#setSchoolColumn(useSchool);
+    else if (attempt.response.status === 400) {
       const detail: unknown = await attempt.response.clone().json().catch(() => null);
-      const missingWeapon = attempt.response.status === 400 && JSON.stringify(detail).includes("weapon");
-      if (missingWeapon) {
-        attempt = await this.#listAttempt(LIST_FIELDS);
-        if (attempt.rows !== undefined) this.#schoolColumn = true;
+      const text = JSON.stringify(detail);
+      if (useSchool && (text.includes("school") || text.includes("updated_at"))) {
+        attempt = await this.#listAttempt(LEGACY_LIST_FIELDS);
+        if (attempt.rows !== undefined) this.#setSchoolColumn(false);
       }
-      if (attempt.rows === undefined) throw await readError(attempt.response);
     }
+    if (attempt.rows === undefined) throw await readError(attempt.response);
     const rows = attempt.rows;
     if (!Array.isArray(rows)) throw new MemberError("BAD_RESPONSE", "云端名册返回了看不懂的数据。");
     return rows
@@ -199,35 +233,42 @@ class CloudStore implements MemberStore {
   /**
    * 批量取形象照：PostgREST 的 in.(...) 一次最多 40 个 id。
    * 相比逐个 portrait()，16 人从 16 条连接降到 1 条；200 人从 200 条降到 5 条。
+   * 分块并行发：串行时 200 人要等 5 个往返首尾相接，并行只等最慢的一块。
    */
   async portraits(ids: string[]): Promise<Map<string, string | null>> {
     const unique = Array.from(new Set(ids.filter((id) => typeof id === "string" && id.length > 0)));
+    const chunks: string[][] = [];
+    for (let start = 0; start < unique.length; start += 40) chunks.push(unique.slice(start, start + 40));
+    const parts = await Promise.all(chunks.map((chunk) => this.#portraitChunk(chunk)));
     const out = new Map<string, string | null>();
-    for (let start = 0; start < unique.length; start += 40) {
-      const chunk = unique.slice(start, start + 40);
-      const filter = "id=in.(" + chunk.map((id) => encodeURIComponent(id)).join(",") + ")";
-      const url = this.#config.url + TABLE + "?select=id,portrait&" + filter + "&limit=" + chunk.length;
-      const response = await this.#fetch(url, { headers: this.#headers(), cache: "no-store" });
-      if (!response.ok) throw await readError(response);
-      const rows: unknown = await response.json();
-      if (!Array.isArray(rows)) continue;
-      for (const row of rows) {
-        if (!row || typeof row !== "object") continue;
-        const record = row as Record<string, unknown>;
-        if (typeof record.id !== "string") continue;
-        out.set(record.id, typeof record.portrait === "string" && record.portrait.length > 0 ? record.portrait : null);
-      }
-    }
+    for (const part of parts) for (const [id, portrait] of part) out.set(id, portrait);
     for (const id of unique) if (!out.has(id)) out.set(id, null);
     return out;
+  }
+
+  async #portraitChunk(chunk: string[]): Promise<Map<string, string | null>> {
+    const found = new Map<string, string | null>();
+    const filter = "id=in.(" + chunk.map((id) => encodeURIComponent(id)).join(",") + ")";
+    const url = this.#config.url + TABLE + "?select=id,portrait&" + filter + "&limit=" + chunk.length;
+    const response = await this.#fetch(url, { headers: this.#headers(), cache: "no-store" });
+    if (!response.ok) throw await readError(response);
+    const rows: unknown = await response.json();
+    if (!Array.isArray(rows)) return found;
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const record = row as Record<string, unknown>;
+      if (typeof record.id !== "string") continue;
+      found.set(record.id, typeof record.portrait === "string" && record.portrait.length > 0 ? record.portrait : null);
+    }
+    return found;
   }
 
   async #hasSchoolColumn(): Promise<boolean> {
     if (this.#schoolColumn !== null) return this.#schoolColumn;
     const url = this.#config.url + TABLE + "?select=school&limit=1";
     const response = await this.#fetch(url, { headers: this.#headers(), cache: "no-store" });
-    if (response.ok) { this.#schoolColumn = true; return true; }
-    if (response.status === 400 || response.status === 404) { this.#schoolColumn = false; return false; }
+    if (response.ok) { this.#setSchoolColumn(true); return true; }
+    if (response.status === 400 || response.status === 404) { this.#setSchoolColumn(false); return false; }
     throw await readError(response);
   }
 
@@ -238,13 +279,34 @@ class CloudStore implements MemberStore {
       p_code: code,
       p_guild_code: guildCode && guildCode.trim() ? guildCode.trim() : null,
     };
-    await this.#rpc("member_create", body);
+    try {
+      await this.#rpc("member_create", body);
+    } catch (error) {
+      /* 旧库已有 school 列但白名单还是单流派：退回只写 weapon，读取端会从 weapon 还原。
+         新库支持双选时不会走到这里。 */
+      if (!includeSchool || !(error instanceof MemberError) || error.code !== "BAD_SCHOOL") throw error;
+      await this.#rpc("member_create", {
+        ...body,
+        p_payload: { ...payloadOf(draft, true, false), school: "" },
+      });
+      this.#schoolColumn = false;
+    }
   }
 
   async update(id: string, patch: MemberPatch, code: string): Promise<void> {
     // 只把表单真正带上的字段送上去；portrait 的 undefined 表示保持原图。
     const includeSchool = await this.#hasSchoolColumn();
-    await this.#rpc("member_update", { p_id: id, p_payload: patchOf(patch, includeSchool), p_code: code });
+    const body = { p_id: id, p_payload: patchOf(patch, includeSchool), p_code: code };
+    try {
+      await this.#rpc("member_update", body);
+    } catch (error) {
+      if (!includeSchool || !(error instanceof MemberError) || error.code !== "BAD_SCHOOL" || patch.school === undefined) throw error;
+      await this.#rpc("member_update", {
+        ...body,
+        p_payload: { ...patchOf(patch, false), school: "" },
+      });
+      this.#schoolColumn = false;
+    }
   }
 
   async remove(id: string, code: string, phrase: string): Promise<void> {

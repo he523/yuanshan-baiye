@@ -1,5 +1,5 @@
 import { $, $$, lockScroll, prefersReducedMotion } from "./util";
-import { SCHOOL_FAMILIES, schoolInfo } from "./members/model";
+import { SCHOOL_FAMILIES, schoolInfo, splitSchools } from "./members/model";
 
 type Shot = {
   index: number;
@@ -11,6 +11,8 @@ type Shot = {
   tilt: string;
   src: string;
   alt: string;
+  /** 同袍影集里的成员 id；静态 seed 没有 */
+  id?: string;
 };
 
 type RosterMember = {
@@ -35,7 +37,8 @@ const xml = (value: string): string =>
 
 /** 没有上传形象照的同袍，用「流派字印 + 名字」生成一张可进入影集的卡片。 */
 const memberPoster = (member: RosterMember): string => {
-  const info = schoolInfo(member.school ?? "");
+  const primarySchool = splitSchools(member.school ?? "")[0] ?? "";
+  const info = schoolInfo(primarySchool);
   const tone = info ? SCHOOL_FAMILIES[info.family].tone : "#c4915d";
   const glyph = info?.glyph ?? Array.from(member.name)[0] ?? "山";
   const name = xml(member.name);
@@ -57,6 +60,41 @@ const memberPoster = (member: RosterMember): string => {
     "</svg>";
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 };
+
+
+/** 墙上最多为多少人换真实形象照：格子只有 ~180px，再多也看不出来。 */
+const TILE_FETCH_CAP = 20;
+const TILE_SIDE = 240;
+
+/**
+ * 把 900px 的形象照缩成 240px 缩略图。
+ * 二十几个格子直接挂原图，等于一口气解码十几 MB 位图；缩略图每张只有几十 KB。
+ * 任何一步失败都退回原图，功能不受影响。
+ */
+const makeThumb = (source: string): Promise<string> =>
+  new Promise((resolve) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => {
+      const width = TILE_SIDE;
+      const height = Math.max(1, Math.round((image.naturalHeight / Math.max(1, image.naturalWidth)) * width));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        resolve(source);
+        return;
+      }
+      context.drawImage(image, 0, 0, width, height);
+      const webp = canvas.toDataURL("image/webp", 0.72);
+      canvas.width = 0;
+      canvas.height = 0;
+      resolve(webp.startsWith("data:image/webp") ? webp : source);
+    };
+    image.onerror = () => resolve(source);
+    image.src = source;
+  });
 
 /**
  * 05 · 影集
@@ -99,6 +137,7 @@ export function initGallery(): void {
   let memberRequest = 0;
   let portraitVersion = "";
   const portraitCache = new Map<string, string | null>();
+  const thumbs = new Map<string, string>();
   let portraitBatch: { key: string; promise: Promise<Map<string, string | null>> } | null = null;
 
   const pause = $<HTMLButtonElement>("[data-montage-pause]", montage);
@@ -128,7 +167,6 @@ export function initGallery(): void {
     image.src = shot.src;
     image.alt = shot.alt;
     image.decoding = "async";
-    image.loading = position < 5 ? "eager" : "lazy";
     media.append(image);
 
     const veil = document.createElement("span");
@@ -154,6 +192,7 @@ export function initGallery(): void {
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const rowCount = (): number => (mobileRows.matches ? 5 : 4);
   let builtRows = 0;
+  let builtShots = 0;
 
   const buildRows = (count = rowCount()): void => {
     rowsEl.replaceChildren();
@@ -188,6 +227,7 @@ export function initGallery(): void {
       rowsEl.append(row);
     }
     builtRows = count;
+    builtShots = shots.length;
     montage.classList.add("is-enhanced");
   };
 
@@ -219,34 +259,72 @@ export function initGallery(): void {
     for (const id of missing) portraitCache.set(id, map.get(id) ?? null);
   };
 
-  const syncMemberFlood = async (detail: RosterDetail): Promise<void> => {
+  /** 只换某张格子的图，不重建整面墙：重建会打断流动、重排整屏 DOM。 */
+  const paintShot = (shot: Shot): void => {
+    const tiles = rowsEl.querySelectorAll<HTMLElement>('[data-montage-item][data-index="' + shot.index + '"]');
+    tiles.forEach((tile) => {
+      const image = tile.querySelector<HTMLImageElement>("img");
+      if (!image || image.getAttribute("src") === shot.src) return;
+      image.src = shot.src;
+      image.alt = shot.alt;
+    });
+  };
+
+  const memberShot = (member: RosterMember, index: number): Shot => {
+    const portrait = portraitCache.get(member.id) ?? null;
+    const hasPortrait = typeof portrait === "string" && portrait.length > 0;
+    const thumb = thumbs.get(member.id);
+    const hash = Array.from(member.name).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return {
+      index: baseShots.length + index,
+      id: member.id,
+      cap: member.name,
+      sub: [member.school, member.role].filter(Boolean).join(" · "),
+      note: member.motto || "远山同袍，山中留影。",
+      full: hasPortrait ? portrait : memberPoster(member),
+      shape: ["portrait", "tall", "square"][index % 3],
+      tilt: String(((hash % 9) - 4).toFixed(1)),
+      src: thumb ?? (hasPortrait ? portrait : memberPoster(member)),
+      alt: member.name + (thumb || hasPortrait ? "的形象照" : "的流派字印"),
+    };
+  };
+
+  /** 逐张把真实形象照换成 240px 缩略图；只认最新一轮请求，旧的回包直接丢弃。 */
+  const upgradeTiles = async (detail: RosterDetail, token: number): Promise<void> => {
+    const targets = memberShots.slice(0, TILE_FETCH_CAP);
+    const ids = targets.map((shot) => shot.id).filter((id): id is string => typeof id === "string");
+    if (ids.length === 0) return;
+    await loadPortraitBatch(ids, detail);
+    for (const shot of targets) {
+      if (token !== memberRequest) return;
+      const id = shot.id;
+      const portrait = id ? portraitCache.get(id) ?? null : null;
+      if (!id || !portrait) continue;
+      const thumb = thumbs.get(id) ?? (await makeThumb(portrait));
+      if (token !== memberRequest) return;
+      thumbs.set(id, thumb);
+      shot.full = portrait;
+      shot.src = thumb;
+      shot.alt = shot.cap + "的形象照";
+      if (builtShots === shots.length) paintShot(shot);
+    }
+  };
+
+  const syncMemberFlood = (detail: RosterDetail): void => {
     const token = ++memberRequest;
     if (detail.portraitId !== undefined && detail.portraitId !== portraitVersion) {
       portraitVersion = detail.portraitId;
       portraitCache.clear();
+      thumbs.clear();
     }
-    await loadPortraitBatch(detail.members.map((member) => member.id), detail);
-    if (token !== memberRequest) return;
-    memberShots = detail.members.map((member, index) => {
-      const src = portraitCache.get(member.id) ?? null;
-      const image = typeof src === "string" && src.length > 0 ? src : memberPoster(member);
-      const hash = Array.from(member.name).reduce((sum, char) => sum + char.charCodeAt(0), 0);
-      return {
-        index: baseShots.length + index,
-        cap: member.name,
-        sub: [member.school, member.role].filter(Boolean).join(" · "),
-        note: member.motto || "远山同袍，山中留影。",
-        full: image,
-        shape: ["portrait", "tall", "square"][index % 3],
-        tilt: String(((hash % 9) - 4).toFixed(1)),
-        src: image,
-        alt: member.name + (src ? "的形象照" : "的流派字印"),
-      };
-    });
+    memberShots = detail.members.map((member, index) => memberShot(member, index));
     shots = [...baseShots, ...memberShots];
     if (totalEl) totalEl.textContent = String(shots.length);
     if (framesEl) framesEl.textContent = String(shots.length);
-    buildRows();
+    /* 先用地板字印把人铺满（名字、流派、位置都在），真实形象照随后逐张换上。 */
+    if (builtRows === 0 || builtShots !== shots.length) buildRows();
+    else shots.forEach(paintShot);
+    void upgradeTiles(detail, token);
   };
 
   document.addEventListener("roster:change", (event) => {
@@ -260,7 +338,7 @@ export function initGallery(): void {
     if (montage.classList.contains("is-enhanced")) buildRows(rowCount());
   };
 
-  buildRows();
+  if (builtRows === 0) buildRows();
   montage.classList.toggle("is-calm", motionQuery.matches);
 
   mobileRows.addEventListener("change", () => {

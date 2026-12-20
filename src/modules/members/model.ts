@@ -49,6 +49,30 @@ export const isSchool = (value: unknown): value is School =>
 
 export const schoolInfo = (value: string): SchoolInfo | undefined => SCHOOL_BY_NAME.get(value);
 
+/** 双选流派以 " + " 连接；单个流派仍保持原样，兼容旧数据。 */
+export const SCHOOL_SEPARATOR = " + ";
+export const SCHOOL_LIMIT = 2;
+const SCHOOL_SPLIT = /\s*\+\s*/;
+
+/** 解析 0–2 个合法且不重复的流派；格式不对返回 null。 */
+export function parseSchoolSelection(value: string): School[] | null {
+  const raw = value.trim();
+  if (!raw) return [];
+  const parts = raw.split(SCHOOL_SPLIT).map((part) => part.trim()).filter(Boolean);
+  if (parts.length < 1 || parts.length > SCHOOL_LIMIT) return null;
+  if (new Set(parts).size !== parts.length) return null;
+  if (!parts.every(isSchool)) return null;
+  return parts;
+}
+
+/** 宽松读取：坏数据当作未填写，供旧记录兜底。 */
+export const splitSchools = (value: string): School[] => parseSchoolSelection(value) ?? [];
+
+export function joinSchools(values: readonly string[]): string {
+  const unique = Array.from(new Set(values.filter(isSchool))).slice(0, SCHOOL_LIMIT);
+  return unique.join(SCHOOL_SEPARATOR);
+}
+
 /* 旧数据只有兵器名；按兵器归到最接近的流派，读出来不再显示「兵器未录」。 */
 const LEGACY_SCHOOL: Array<[RegExp, School]> = [
   [/唐横刀|斩雪/, "裂石·钧"],
@@ -67,6 +91,8 @@ const LEGACY_SCHOOL: Array<[RegExp, School]> = [
 export function schoolFromLegacy(value: string): string {
   const raw = value.trim();
   if (!raw) return "";
+  const parsed = parseSchoolSelection(raw);
+  if (parsed && parsed.length) return joinSchools(parsed);
   if (isSchool(raw)) return raw;
   for (const [pattern, school] of LEGACY_SCHOOL) {
     if (pattern.test(raw)) return school;
@@ -88,6 +114,8 @@ export type Member = {
   /** undefined = 列表没有取这张照片；null = 没有形象照 */
   portrait?: string | null;
   created_at?: string;
+  /** 更新时间，用来给形象照做缓存版本号 */
+  updatedAt?: string;
 };
 
 export type MemberDraft = {
@@ -120,12 +148,15 @@ export function normalizeMember(raw: Record<string, unknown>): Member | null {
   if (!id || !name) return null;
   const plays = Array.isArray(raw.playstyle) ? raw.playstyle.filter(isPlay) : [];
   const explicitSchool = typeof raw.school === "string" ? raw.school.trim() : "";
-  const school = explicitSchool || schoolFromLegacy(typeof raw.weapon === "string" ? raw.weapon : "");
+  const parsedSchool = parseSchoolSelection(explicitSchool);
+  const school = parsedSchool && parsedSchool.length
+    ? joinSchools(parsedSchool)
+    : schoolFromLegacy(typeof raw.weapon === "string" ? raw.weapon : "");
   return {
     id,
     name,
     role: isRole(raw.role) ? raw.role : "社众",
-    school: isSchool(school) ? school : schoolFromLegacy(typeof raw.weapon === "string" ? raw.weapon : ""),
+    school,
     power: int(raw.power),
     explore: int(raw.explore),
     playstyle: Array.from(new Set(plays)),
@@ -136,6 +167,7 @@ export function normalizeMember(raw: Record<string, unknown>): Member | null {
       ? (typeof raw.portrait === "string" && raw.portrait.length > 0 ? raw.portrait : null)
       : undefined,
     created_at: typeof raw.created_at === "string" ? raw.created_at : undefined,
+    updatedAt: typeof raw.updated_at === "string" ? raw.updated_at : undefined,
   };
 }
 
@@ -158,7 +190,12 @@ export function draftProblem(draft: MemberDraft, mode: "create" | "edit"): Draft
   if (name.length < 1) return { message: "先写一个角色名。", field: "name" };
   if ([...name].length > 16) return { message: "角色名最多 16 个字。", field: "name" };
   if (!isRole(draft.role)) return { message: "职位不在名册的范围内。", field: "role" };
-  if (draft.school && !isSchool(draft.school)) return { message: "武学流派不在名册的范围内。", field: "school" };
+  if (draft.school.trim()) {
+    const parts = draft.school.trim().split(SCHOOL_SPLIT).filter(Boolean);
+    if (parts.length > SCHOOL_LIMIT) return { message: "武学流派最多选两个。", field: "school" };
+    const selection = parseSchoolSelection(draft.school);
+    if (!selection || selection.length === 0) return { message: "武学流派不在名册的范围内。", field: "school" };
+  }
   if (draft.playstyle.length < 1) return { message: "至少选一项常玩。", field: "playstyle" };
   if (draft.motto.length > 40) return { message: "江湖签名最多 40 个字。", field: "motto" };
   if (draft.joined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(draft.joined)) return { message: "入伙年月格式不对。", field: "joined" };

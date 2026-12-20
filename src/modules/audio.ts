@@ -15,10 +15,23 @@ const DEFAULT_VOLUME = 0.42;
 const FADE_IN = 2400;
 const FADE_OUT = 700;
 const RESUME_FADE = 900;
-const AUTOPLAY_DELAY = 280;
-const AUTOPLAY_FALLBACK = 3600;
+/** 首屏静态资源落定后再等一小会儿，别和 hero 大图抢带宽。 */
+const AUTOPLAY_DELAY = 400;
+/** requestIdleCallback 迟迟不空闲时的兜底。 */
+const AUTOPLAY_IDLE_TIMEOUT = 4000;
 
 type Playback = "idle" | "starting" | "playing" | "muted" | "blocked" | "error";
+
+type NetworkHint = { saveData?: boolean; effectiveType?: string };
+
+/** 省流模式、2G/3G 网络下不自动拉整首歌（按钮仍然可点，由访客自己决定）。 */
+function canAutoplay(): boolean {
+  const connection = (navigator as Navigator & { connection?: NetworkHint }).connection;
+  if (!connection) return true;
+  if (connection.saveData) return false;
+  const type = connection.effectiveType ?? "";
+  return type !== "slow-2g" && type !== "2g" && type !== "3g";
+}
 
 class Ambience {
   private el: HTMLAudioElement;
@@ -113,19 +126,27 @@ class Ambience {
     });
   }
 
+  /**
+   * 音乐是 4.4MB 的整首歌，不能跟首屏图抢带宽：
+   * 先等 load，再等浏览器空闲，才真正开始拉流。
+   */
   private scheduleAutoplay(): void {
+    if (!canAutoplay()) return;
     const begin = (): void => {
-      window.clearTimeout(this.startTimer);
-      this.startTimer = window.setTimeout(() => {
-        void this.autoplay();
-      }, AUTOPLAY_DELAY);
+      const start = (): void => {
+        window.clearTimeout(this.startTimer);
+        this.startTimer = window.setTimeout(() => {
+          void this.autoplay();
+        }, AUTOPLAY_DELAY);
+      };
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(start, { timeout: AUTOPLAY_IDLE_TIMEOUT });
+        return;
+      }
+      start();
     };
     if (document.readyState === "complete") begin();
     else window.addEventListener("load", begin, { once: true });
-    // 大图或慢字体不能把音乐无限期拖住。
-    window.setTimeout(() => {
-      void this.autoplay();
-    }, AUTOPLAY_FALLBACK);
   }
 
   private async autoplay(): Promise<void> {

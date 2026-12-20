@@ -41,6 +41,8 @@
 
 > 这个脚本可以重复执行：表、索引、函数都是 `if not exists` / `create or replace`，策略先 drop 再建。升级站点时重跑一次即可。
 >
+> **双选兼容**：旧库若仍按单流派校验，双选写入会先收到 `BAD_SCHOOL`，前端自动退回只写 `weapon`（`school` 置空）；读取端会从 `weapon` 里的 `" + "` 串还原双选。重跑本脚本后则直接写 `school`。
+>
 > **从旧版升级**（表里已有 `weapon`「主修兵器」）：直接重跑整段脚本。它会 `add column if not exists school`，按旧兵器映射回填十二流派，保留 `weapon` 列给旧客户端；新写入会同时写 `school` 与 `weapon`，新界面优先读 `school`，旧库自动回退 `weapon`。
 
 ### 3. 取两个公开参数
@@ -142,8 +144,8 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | `id` | uuid，主键 |
 | `name` | 角色名，1–16 字，忽略首尾空格后唯一 |
 | `role` | 社主 / 副社主 / 执事 / 社众 |
-| `school` | 武学流派，十二流派之一；可留空，写错会被 `BAD_SCHOOL` 拒绝 |
-| `weapon` | 旧版主修兵器，最多 12 字；仅为兼容保留，新界面同时写入 `school` 与 `weapon` |
+| `school` | 武学流派，最多两个，用 `" + "` 连接（如 `鸣金·虹 + 裂石·钧`）；每个都必须在十二流派白名单内；可留空，写错会被 `BAD_SCHOOL` 拒绝 |
+| `weapon` | 旧版主修兵器兼容列，最多 12 字；新界面同时写入 `school` 与 `weapon`，双选时也写 `" + "` 连接值 |
 | `power` / `explore` | 武学造诣 / 探索造诣，0–99999 |
 | `playstyle` | 常玩标签数组，最多 6 个 |
 | `online` | 常在线时段，最多 12 字 |
@@ -153,7 +155,9 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | `code_hash` | 本人密语 bcrypt；**不在公开读取列里** |
 | `created_at` / `updated_at` | 时间戳 |
 
-> 新增流派时，同步修改 `src/modules/members/model.ts` 的 `SCHOOLS` 与 `supabase/schema.sql` 的 `BAD_SCHOOL` 白名单；旧库重跑整段 schema 即可。
+> 新增流派时，同步修改 `src/modules/members/model.ts` 的 `SCHOOLS` 与 `supabase/schema.sql` 的 `school_selection_valid()` 白名单；旧库重跑整段 schema 即可。
+>
+> 双选上限为 2，读取时由 `parseSchoolSelection()` 校验并去重；旧 `weapon` 列里的双选串也会被识别。
 
 `public.app_config` 只存 `guild_code_hash`，不对前台开放。
 
@@ -222,3 +226,39 @@ npm run dev
 本地演示数据在 `localStorage["ys-roster-v1"]`，只影响当前浏览器。要清空：开发者工具 → Application → Local Storage → 删除该键，刷新后回到 16 人示例。
 
 生产预览（`npm run preview`）在 127.0.0.1 上也会进本地演示；用局域网 IP 打开才能看到「未接通」的只读示例。
+
+## 运维：旧库升级（补 school 列）
+
+线上库若是旧结构（只有 weapon、没有 school），按下面走一遍即可。整段脚本可重复执行，不删表、不丢数据。
+
+1. 打开 supabase.com/dashboard → 选中本站项目（ref zmjgwrbijksrfgibbzgc）→ 左侧 SQL Editor → New query。
+2. 把 supabase/schema.sql 全文粘进去（PowerShell 里先执行 Get-Content supabase/schema.sql -Raw | Set-Clipboard 可直接放进剪贴板）。
+3. 点 Run（或 Ctrl/Cmd + Enter）。成功只显示 Success. No rows returned.。脚本里没有 drop table，只有 if not exists / if exists，重复执行是安全的。
+4. 在同一个 SQL Editor 里验收：
+
+~~~sql
+-- ① 列已建立，旧 weapon 里的流派名已迁过来
+select id, name, school, weapon from public.members order by created_at;
+
+-- ② 双选合法、三选被拒（第二列应为 false）；$$ 是 SQL 的美元引号，等价于单引号
+select public.school_selection_valid($$鸣金·虹 + 牵丝·玉$$) as two_ok,
+       public.school_selection_valid($$鸣金·虹 + 牵丝·玉 + 破竹·风$$) as three_bad;
+~~~
+
+5. 刷新同袍页即可。前端把「没有该列」的结论存在 sessionStorage 且只保留 6 小时，补列后最多 6 小时自动切回新列，不用清缓存。
+
+常见失败：create unique index members_name_key on public.members (lower(btrim(name))) 遇到重名会报 could not create unique index。先查再改：
+
+~~~sql
+select lower(btrim(name)) as key, count(*) from public.members group by 1 having count(*) > 1;
+~~~
+
+回滚：基本不需要。school 列带默认值，旧客户端仍读 weapon；真要撤掉，alter table public.members drop column school; 即可（流派数据会丢）。
+
+**若重跑后 `school` 仍是空串**：早期版本的 `school_from_weapon` 只认兵器名（枪/剑/刀…），而前端一直把流派名写进 `weapon`，于是映射成了空串。当前脚本已在 CASE 首位加了 `when p_weapon like '%·%'` 的保留分支，再跑一次整段即可；只想补数据，单跑这一句：
+
+~~~sql
+update public.members
+   set school = btrim(weapon)
+ where coalesce(school, '') = '' and weapon like '%·%';
+~~~

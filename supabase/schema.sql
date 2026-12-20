@@ -12,7 +12,7 @@ create table if not exists public.members (
   name        text not null,
   role        text not null default '社众',
   weapon      text not null default '', -- 旧列：兼容已部署的旧函数/旧客户端
-  school      text not null default '', -- 武学流派；新界面只认这一列
+  school      text not null default '', -- 武学流派；可双选，用 " + " 连接；新界面只认这一列
   power       integer not null default 0,
   explore     integer not null default 0,
   playstyle   text[] not null default '{}',
@@ -40,6 +40,9 @@ immutable
 set search_path = public, pg_temp
 as $$
   select case
+    -- 已经写成流派名的（前端一直把流派名同步进 weapon 列）原样保留，
+    -- 否则下面的兵器名匹配会把它认成空串，迁移等于没做。
+    when p_weapon like '%·%' then btrim(p_weapon)
     when p_weapon like '%唐横刀%' then '裂石·钧'
     when p_weapon like '%陌刀%'   then '裂石·威'
     when p_weapon like '%双刀%'   then '破竹·风'
@@ -55,9 +58,32 @@ as $$
   end
 $$;
 
+-- 双选流派：空、单个或 "A + B"（最多两个，名称不重复）都合法。
+-- 空值/空串由调用方 member_check 先挡掉，这里只校验非空取值。
+create or replace function public.school_selection_valid(p_school text)
+returns boolean
+language sql
+immutable
+set search_path = public, pg_temp
+as $$
+  with parts as (
+    select btrim(part) as name
+      from unnest(string_to_array(coalesce(p_school, ''), '+')) as part
+  )
+  select count(*) between 1 and 2
+     and count(*) = count(distinct name)
+     and bool_and(name in (
+       '鸣金·虹', '鸣金·影', '鸣金·霆',
+       '裂石·威', '裂石·钧',
+       '牵丝·玉', '牵丝·霖', '牵丝·翊',
+       '破竹·风', '破竹·尘', '破竹·樽', '破竹·鸢'
+     ))
+    from parts;
+$$;
+
 update public.members
    set school = public.school_from_weapon(weapon)
- where school = '' and coalesce(weapon, '') <> '';
+ where coalesce(school, '') = '' and coalesce(weapon, '') <> '' and public.school_from_weapon(weapon) <> '';
 
 -- 百业暗号（只存哈希；没有这一行时，登记不需要暗号）
 create table if not exists public.app_config (
@@ -111,12 +137,7 @@ begin
 
   if p ? 'school' then
     v_text := btrim(coalesce(p->>'school', ''));
-    if v_text <> '' and v_text not in (
-      '鸣金·虹', '鸣金·影', '鸣金·霆',
-      '裂石·威', '裂石·钧',
-      '牵丝·玉', '牵丝·霖', '牵丝·翊',
-      '破竹·风', '破竹·尘', '破竹·樽', '破竹·鸢'
-    ) then
+    if v_text <> '' and not public.school_selection_valid(v_text) then
       raise exception 'BAD_SCHOOL';
     end if;
   end if;
@@ -331,5 +352,5 @@ grant execute on function public.member_delete(uuid, text, text) to anon, authen
 -- delete from public.app_config where key = 'guild_code_hash';
 
 comment on table public.members is '远山百业 · 同袍录；写入只经 member_create / member_update / member_delete';
-comment on column public.members.school is '武学流派（十二流派）；旧 weapon 列仅作兼容';
+comment on column public.members.school is '武学流派，最多两个，用 + 号连接（十二流派白名单）；旧 weapon 列仅作兼容';
 comment on column public.members.code_hash is '本人密语 bcrypt 哈希，永不下发给前端';
