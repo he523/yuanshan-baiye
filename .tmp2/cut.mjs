@@ -1,0 +1,26 @@
+import fs from "node:fs";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const j = await (await fetch("http://127.0.0.1:9222/json/new?url=about:blank", { method: "PUT" })).json();
+const ws = new WebSocket(j.webSocketDebuggerUrl);
+await new Promise((res) => (ws.onopen = res));
+let id = 0; const pending = new Map();
+const send = (m, p = {}) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method: m, params: p })); });
+ws.onmessage = (e) => { const m = JSON.parse(typeof e.data === "string" ? e.data : String(e.data)); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
+await send("Page.enable"); await send("Runtime.enable"); await send("Animation.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await send("Page.navigate", { url: "http://127.0.0.1:5177/#intel" });
+await sleep(3000);
+const ev = async (x) => (await send("Runtime.evaluate", { expression: x, returnByValue: true })).result.result.value;
+const out = {};
+out.reduce = await ev("matchMedia('(prefers-reduced-motion: reduce)').matches");
+await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+await sleep(70);
+await send("Animation.setPlaybackRate", { playbackRate: 0 });
+const s = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync(".tmp2/cut70.png", Buffer.from(s.result.data, "base64"));
+out.state = await ev("(()=>{const t=document.querySelector('.tx');if(!t)return 'NO_TX';const p=getComputedStyle(t.querySelector('.tx__panel'));const pl=getComputedStyle(t.querySelector('.tx__plate'));return JSON.stringify({motif:t.dataset.motif,on:t.classList.contains('is-on'),panelOpacity:p.opacity,panelAnim:p.animationName,plateOpacity:pl.opacity,c:t.style.getPropertyValue('--tx-c')})})()");
+await send("Animation.setPlaybackRate", { playbackRate: 1 });
+fs.writeFileSync(".tmp2/cut.json", JSON.stringify(out, null, 2), "utf8");
+ws.close();
+

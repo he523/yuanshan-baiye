@@ -1,0 +1,12 @@
+import { prefersReducedMotion } from "./util";
+  /* calm requesters get the same cover without any travel: a plain fade veil */
+  const calm = prefersReducedMotion();
+  const c = calm ? 140 : C;
+  const d = calm ? 60 : D;
+  const r = calm ? 220 : R;
+  root.dataset.motif = calm ? "cut" : MOTIF[spec.to.id] || "ridge";
+  root.style.setProperty("--tx-c", c + "ms");
+  root.style.setProperty("--tx-d", d + "ms");
+  root.style.setProperty("--tx-r", r + "ms");
+  root.style.setProperty("--tx-x", (x * 100).toFixed(1) + "%");
+  root.style.setProperty("--tx-y", (y * 100).toFixed(1) + "%");

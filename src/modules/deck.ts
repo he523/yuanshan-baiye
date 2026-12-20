@@ -120,8 +120,8 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     next = clamp(next, 0, screens.length - 1);
     if (next === index) return;
 
-    /* first paint, and anyone who asked for calm, get a straight cut */
-    if (index < 0 || prefersReducedMotion()) {
+    /* first paint never animates: the screen is already there */
+    if (index < 0) {
       apply(next, silent);
       options.onReveal?.(ids[next], next);
       return;
@@ -186,7 +186,7 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     wheelAccum = 0;
     const before = index;
     step(dir);
-    if (index !== before || turn.busy()) lockedUntil = now + (prefersReducedMotion() ? 320 : 950);
+    if (index !== before || turn.busy()) lockedUntil = now + (prefersReducedMotion() ? 480 : 950);
   }, { passive: false });
 
   /* ---- keyboard ---- */

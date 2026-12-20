@@ -4,6 +4,8 @@
    cover, so two pages never share the stage and no text is ever
    read through the wipe.
    ============================================================ */
+import { prefersReducedMotion } from "./util";
+
 export type TurnDir = "fwd" | "back";
 
 export type TurnSpec = {
@@ -151,8 +153,16 @@ function play(spec: TurnSpec): void {
   const root = layer as HTMLElement;
   if (running) finish();
 
-  root.dataset.motif = MOTIF[spec.to.id] || "ridge";
+  /* calm requesters get the same cover without any travel: a plain fade veil */
+  const calm = prefersReducedMotion();
+  const c = calm ? 140 : C;
+  const d = calm ? 60 : D;
+  const r = calm ? 220 : R;
+  root.dataset.motif = calm ? "cut" : MOTIF[spec.to.id] || "ridge";
   root.dataset.dir = spec.dir;
+  root.style.setProperty("--tx-c", c + "ms");
+  root.style.setProperty("--tx-d", d + "ms");
+  root.style.setProperty("--tx-r", r + "ms");
 
   /* the ink blooms where the pointer was, but never hard against an edge */
   const x = Math.min(0.9, Math.max(0.1, spec.origin.x));
@@ -195,9 +205,9 @@ function play(spec: TurnSpec): void {
 
   root.classList.add("is-on");
 
-  tCommit = window.setTimeout(fireCommit, C + LAG);
-  tReveal = window.setTimeout(fireReveal, C + D + LAG);
-  tEnd = window.setTimeout(finish, C + D + R + LAG * 2);
+  tCommit = window.setTimeout(fireCommit, c + LAG);
+  tReveal = window.setTimeout(fireReveal, c + d + LAG);
+  tEnd = window.setTimeout(finish, c + d + r + LAG * 2);
 }
 
 function skip(): void {
@@ -214,3 +224,4 @@ export function initTurn(): Turn {
 }
 
 export const TURN_MS = C + D + R;
+

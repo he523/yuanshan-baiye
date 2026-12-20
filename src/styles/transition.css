@@ -514,9 +514,25 @@ html[data-fx='off'] .tx__panel {
 @keyframes tx-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tx-fade-out { from { opacity: 1; } to { opacity: 0; } }
 
-/* ---------- reduced motion: no veil at all, the deck cuts straight over ---------- */
+/* ---------- reduced motion: same cover, zero travel (a plain fade veil) ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .tx { display: none !important; }
+  .tx__motif,
+  .tx__edge,
+  .tx__ticks,
+  .tx__flash { display: none !important; }
+  .tx__panel {
+    animation:
+      tx-fade-in var(--tx-c) linear both,
+      tx-fade-out var(--tx-r) linear calc(var(--tx-c) + var(--tx-d)) forwards !important;
+  }
+  .tx__plate {
+    animation:
+      tx-fade-in var(--tx-c) linear both,
+      tx-fade-out var(--tx-r) linear calc(var(--tx-c) + var(--tx-d)) forwards !important;
+  }
+  .tx__plate .tx__cn span,
+  .tx__plate .tx__bar-line i,
+  .tx__seal { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
 @media print {
   .tx { display: none !important; }
