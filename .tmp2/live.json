@@ -1,9 +1,0 @@
-{
-  "reduce": true,
-  "reduceAny": false,
-  "hasTx": false,
-  "cssHasRule": true,
-  "deck": "{\"active\":\"intel\",\"screens\":6}",
-  "at150": "NO_TX",
-  "errors": []
-}

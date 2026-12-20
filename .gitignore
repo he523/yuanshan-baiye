@@ -22,3 +22,6 @@ _tmp/
 # OS
 .DS_Store
 Thumbs.db
+
+.tmp-tx/
+.tmp2/
