@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "bgm": "node scripts/set-bgm.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

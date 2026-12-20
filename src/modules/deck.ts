@@ -187,7 +187,7 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     wheelAccum = 0;
     const before = index;
     step(dir);
-    if (index !== before || turn.busy()) lockedUntil = now + (readFxPref() === "off" || isCalm(readFxPref()) ? 480 : 950);
+    if (index !== before || turn.busy()) lockedUntil = now + (readFxPref() === "off" || isCalm(readFxPref()) ? 480 : 1425);
   }, { passive: false });
 
   /* ---- keyboard ---- */

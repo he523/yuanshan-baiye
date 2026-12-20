@@ -1,5 +1,7 @@
 {
   "supabaseUrl": "https://zmjgwrbijksrfgibbzgc.supabase.co",
   "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inptamd3cmJpamtzcmZnaWJiemdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2OTg3MjgsImV4cCI6MjExMzI3NDcyOH0.F8ygZ4_16-mgm7QHAkB3qnfine-ZHkzJv963l_M1inE",
-  "note": "远山同袍录 · Supabase 直连"
+  "note": "远山同袍录 · Supabase 直连",
+  "bgm": "",
+  "bgmNote": "背景音乐地址（可留空：留空则播放 media/bgm.mp3；填完整 URL 可指向任意托管音频）"
 }

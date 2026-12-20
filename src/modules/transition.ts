@@ -30,11 +30,11 @@ export type Turn = {
 };
 
 /** keep in sync with --tx-c / --tx-d / --tx-r in transition.css */
-const C = 300;
-const D = 160;
-const R = 400;
+const C = 450;
+const D = 240;
+const R = 600;
 /** a css animation starts after the next style flush: allow one frame */
-const LAG = 20;
+const LAG = 30;
 
 const MOTIF: Record<string, string> = {
   index: "ridge",

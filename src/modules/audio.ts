@@ -3,22 +3,32 @@ import { showToast } from "./toast";
 const STORAGE_KEY = "ys-sound";
 const SRC = "./media/bgm.mp3";
 
+const TRACK = {
+  title: "不管正派反派吃个年夜饭先",
+  artist: "小鷹",
+};
+
+const VOLUME = 0.42;
+const FADE_IN = 2400;
+
 type Listener = (on: boolean) => void;
 
 class Ambience {
   private el: HTMLAudioElement;
-  private enabled = false;
-  private pendingGesture = false;
+  private enabled = true;
   private fadeFrame = 0;
   private listeners = new Set<Listener>();
   private started = false;
   private errored = false;
+  private hintShown = false;
+  private announced = false;
+  private unarmed = false;
+  private src = "";
 
   constructor() {
     this.el = new Audio();
     this.el.loop = true;
-    // Nothing is fetched until the visitor actually asks for sound.
-    this.el.preload = "none";
+    this.el.preload = "auto";
     this.el.volume = 0;
     this.el.addEventListener("error", () => {
       this.errored = true;
@@ -30,17 +40,8 @@ class Ambience {
 
   init(): void {
     const stored = readStore();
-    if (stored) {
-      this.enabled = true;
-      this.pendingGesture = true;
-      this.syncUI();
-      const start = () => {
-        this.pendingGesture = false;
-        void this.play();
-      };
-      window.addEventListener("pointerdown", start, { once: true, passive: true });
-      window.addEventListener("keydown", start, { once: true });
-    }
+    this.enabled = stored !== "off";
+    this.syncUI();
 
     document.querySelectorAll<HTMLButtonElement>("[data-sound]").forEach((btn) => {
       btn.addEventListener("click", () => this.toggle());
@@ -55,22 +56,90 @@ class Ambience {
     });
 
     this.onChange(() => this.syncUI());
+
+    if (this.enabled) void this.autostart();
+  }
+
+  /** 进站即播放：先试有声播放，被拦截就静音起步、等第一次交互再放开。 */
+  private async autostart(): Promise<void> {
+    await this.ensureSrc();
+    try {
+      await this.el.play();
+      if (!this.enabled) {
+        this.el.pause();
+        return;
+      }
+      this.started = true;
+      this.fadeTo(VOLUME, FADE_IN);
+      this.syncSession("playing");
+      this.announce();
+      return;
+    } catch {
+      /* 常见：NotAllowedError —— 自动播放被拦 */
+    }
+    this.el.muted = true;
+    try {
+      await this.el.play();
+      this.started = true;
+      this.syncSession("playing");
+    } catch {
+      /* 连静音都不行：只能等用户点 */
+    }
+    this.armGesture();
+  }
+
+  private armGesture(): void {
+    if (this.unarmed) return;
+    this.unarmed = true;
+    const go = () => {
+      this.disarm();
+      void this.resume();
+    };
+    window.addEventListener("pointerdown", go, true);
+    window.addEventListener("keydown", go, true);
+    window.addEventListener("touchend", go, true);
+    if (!this.hintShown) {
+      this.hintShown = true;
+      showToast(`轻触页面，一起听《${TRACK.title}》`, 4200);
+    }
+  }
+
+  private disarm(): void {
+    this.unarmed = false;
+    this.syncUI();
+  }
+
+  private async resume(): Promise<void> {
+    if (!this.enabled) return;
+    try {
+      if (this.el.muted) {
+        this.el.muted = false;
+        await this.el.play().catch(() => undefined);
+        this.fadeTo(VOLUME, FADE_IN);
+        this.announce();
+      } else if (this.el.paused) {
+        await this.el.play();
+        this.fadeTo(VOLUME, 900);
+      }
+      this.started = true;
+      this.syncSession("playing");
+      this.syncUI();
+    } catch { /* 交给下一次交互 */ }
   }
 
   toggle(): void {
-    if (this.pendingGesture) {
-      this.pendingGesture = false;
+    if (!this.enabled) {
       this.setEnabled(true);
       void this.play();
       return;
     }
-    if (this.enabled) {
-      this.setEnabled(false);
-      this.stop();
-    } else {
-      this.setEnabled(true);
-      void this.play();
+    if (this.el.muted || this.el.paused) {
+      this.el.muted = false;
+      void this.resume();
+      return;
     }
+    this.setEnabled(false);
+    this.stop();
   }
 
   onChange(fn: Listener): void {
@@ -80,9 +149,9 @@ class Ambience {
   get isOn(): boolean { return this.enabled; }
 
   private async play(): Promise<void> {
-    this.ensureSrc();
+    await this.ensureSrc();
     this.errored = false;
-    if (this.el.readyState < 3) showToast("正在取音，请稍候…", 2400);
+    this.el.muted = false;
     try {
       await this.el.play();
       if (!this.enabled) {
@@ -90,21 +159,31 @@ class Ambience {
         return;
       }
       this.started = true;
-      this.fadeTo(0.3, 1800);
+      this.fadeTo(VOLUME, FADE_IN);
       this.syncSession("playing");
-      showToast("《Shenyang》— Kevin MacLeod · CC BY 3.0");
+      this.announce();
     } catch (err) {
       if (this.errored) return;
-      this.setEnabled(false);
       const name = err instanceof DOMException ? err.name : "";
-      showToast(name === "NotAllowedError" ? "浏览器拦截了播放，再点一次「听风」" : "背景音乐暂时无法播放");
+      if (name === "NotAllowedError") this.armGesture();
+      else {
+        this.setEnabled(false);
+        showToast("背景音乐暂时无法播放");
+      }
     }
   }
 
-  private ensureSrc(): void {
+  private announce(): void {
+    if (this.announced) return;
+    this.announced = true;
+    showToast(`《${TRACK.title}》— ${TRACK.artist}`, 3600);
+  }
+
+  private async ensureSrc(): Promise<void> {
     if (this.el.getAttribute("src")) return;
     this.errored = false;
-    this.el.src = SRC;
+    if (!this.src) this.src = await resolveSrc();
+    this.el.src = this.src;
     this.el.load();
   }
 
@@ -121,8 +200,8 @@ class Ambience {
     try {
       if (state === "playing") {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: "Shenyang",
-          artist: "Kevin MacLeod",
+          title: TRACK.title,
+          artist: TRACK.artist,
           album: "远山 · 山中有声",
         });
       }
@@ -138,17 +217,18 @@ class Ambience {
   }
 
   private syncUI(): void {
+    const live = this.enabled;
     document.querySelectorAll<HTMLButtonElement>("[data-sound]").forEach((btn) => {
-      btn.classList.toggle("is-on", this.enabled);
-      btn.setAttribute("aria-pressed", String(this.enabled));
+      btn.classList.toggle("is-on", live);
+      btn.setAttribute("aria-pressed", String(live));
       const label = btn.querySelector<HTMLElement>("[data-sound-label]");
       if (label) {
         const isMenu = btn.classList.contains("sound--menu");
         label.textContent = isMenu
-          ? this.enabled ? "息声 · 关闭背景音乐" : "听风 · 开启背景音乐"
-          : this.enabled ? "息声" : "听风";
+          ? live ? "息声 · 关闭背景音乐" : "听风 · 开启背景音乐"
+          : live ? "息声" : "听风";
       }
-      btn.setAttribute("aria-label", this.enabled ? "关闭背景音乐《Shenyang》" : "播放背景音乐《Shenyang》");
+      btn.setAttribute("aria-label", live ? `关闭背景音乐《${TRACK.title}》` : `播放背景音乐《${TRACK.title}》`);
     });
   }
 
@@ -166,13 +246,25 @@ class Ambience {
   }
 }
 
-function readStore(): boolean {
-  try { return localStorage.getItem(STORAGE_KEY) === "on"; } catch { return false; }
+/** 允许在 public/config.json 里用 "bgm" 指到任意音频地址，改地址不用重新构建。 */
+async function resolveSrc(): Promise<string> {
+  try {
+    const res = await fetch(new URL("config.json", document.baseURI).href, { cache: "no-store" });
+    if (res.ok) {
+      const json = (await res.json()) as { bgm?: unknown };
+      const url = String(json.bgm ?? "").trim();
+      if (url) return new URL(url, document.baseURI).href;
+    }
+  } catch { /* 没配就用本地文件 */ }
+  return new URL(SRC, document.baseURI).href;
+}
+
+function readStore(): string | null {
+  try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
 }
 function writeStore(on: boolean): void {
   try {
-    if (on) localStorage.setItem(STORAGE_KEY, "on");
-    else localStorage.removeItem(STORAGE_KEY);
+    localStorage.setItem(STORAGE_KEY, on ? "on" : "off");
   } catch { /* private mode */ }
 }
 

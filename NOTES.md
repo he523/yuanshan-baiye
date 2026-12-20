@@ -51,3 +51,12 @@
 - 照片统一加暖调分级：大背景板 `sepia(0.5) saturate(×1.22)`（`hero.css:19`、`intel.css:20`、`roster.css:23`、`world.css:18`），内容图 `sepia(0.46–0.6) saturate(×1.1)`（`media.css`/`more.css`/`gallery.css`/`craft.css`/`join.css`/`members.css`/`paper.css`）。用 canvas 采样验证：`#media` 首图平均色由 `(46,78,108)`（冷蓝）变为 `(81,80,69)`（暖褐）。
 - `index.html` 的 `theme-color` 同步改 `#14100b`。
 - 校验：1440/1280/390 三档逐页截图过一遍（index/intel/roster/world/media/more + 登记弹窗 + 转场遮罩），文字对比度与版式未受影响。
+
+## 2026-12-20 背景音乐与转场节奏
+- 曲目元信息改为《不管正反派吃个年夜饭先》— 小鷹（`src/modules/audio.ts` 顶部 `TRACK`），提示条 / aria-label / MediaSession 全部读它。
+- 默认自动播放：进站即 `play()`；被浏览器拦下（`NotAllowedError`）就**静音起步**并把音量留给第一次交互——任意 pointerdown / keydown / touchend 解除静音并 2.4s 淡入到 0.42，所以「首屏静音 → 一碰就响」，不会因为拦截而空转。
+- 记忆改为三态：`localStorage.ys-sound` 只有用户主动关过才写 `off`；默认（无记录）视为开。之前是「只有记录 on 才响」。
+- 音频地址可运行时覆盖：`public/config.json` 的 `bgm` 字段留空则播 `media/bgm.mp3`，填完整 URL 可指向任意托管音频，改地址不用重新构建。
+- 换歌脚本：`npm run bgm -- "_raw/music/xxx.mp3"`（`scripts/set-bgm.mjs`）→ ffmpeg 转 44.1kHz / 立体声 / 128kbps / 响度 -16 LUFS，输出 `public/media/bgm.mp3`。
+- 转场整体放慢到 1.5 倍：`src/modules/transition.ts` 的 `C=300→450`、`D=160→240`、`R=400→600`、`LAG=20→30`；`src/styles/transition.css` 里 40 处毫秒值（含 `--tx-c/d/r` 令牌与全部 keyframes）统一 ×1.5；`src/modules/deck.ts` 的翻页锁 `950→1425ms`（静默模式仍是 480）。
+- 实测（CDP，emulate `prefers-reduced-motion: no-preference`）：`is-txing` 存活 1350ms（原 900ms），连续四次切换与回访同一页均正常；`--tx-c/d/r` 读到 `450ms / 240ms / 600ms`。静默模式总时长仍约 460ms。

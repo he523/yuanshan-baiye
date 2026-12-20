@@ -4,9 +4,9 @@
    under full cover, so two screens' text never share the stage.
    ============================================================ */
 .tx {
-  --tx-c: 300ms;
-  --tx-d: 160ms;
-  --tx-r: 400ms;
+  --tx-c: 450ms;
+  --tx-d: 240ms;
+  --tx-r: 600ms;
   --dir: 1;
   --tx-x: 62%;
   --tx-y: 42%;
@@ -20,8 +20,8 @@
 }
 .tx.is-on { visibility: visible; }
 /* the rail hands the number over to the plate while the screen turns */
-html.is-txing .deck-rail { opacity: 0; transition: opacity 160ms var(--ease); }
-html:not(.is-txing) .deck-rail { transition: opacity 240ms var(--ease) 120ms; }
+html.is-txing .deck-rail { opacity: 0; transition: opacity 240ms var(--ease); }
+html:not(.is-txing) .deck-rail { transition: opacity 360ms var(--ease) 180ms; }
 .tx[data-dir='back'] { --dir: -1; }
 
 /* the swap under the cover is a hard cut, never a cross fade */
@@ -142,7 +142,7 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   top: 0;
   opacity: 0;
   transform: translate3d(0, 26%, 0);
-  animation: tx-ridge-rise calc(var(--tx-c) - 90ms) var(--ease-out) both;
+  animation: tx-ridge-rise calc(var(--tx-c) - 135ms) var(--ease-out) both;
 }
 .tx[data-motif='ridge'] .tx__ridge--a {
   height: 74%;
@@ -152,13 +152,13 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
 }
 .tx[data-motif='ridge'] .tx__ridge--b {
   height: 58%;
-  animation-delay: 70ms;
+  animation-delay: 105ms;
   background: linear-gradient(180deg, rgba(41, 33, 22, 0.96), rgba(12, 10, 8, 1));
   clip-path: polygon(0 74%, 8% 58%, 16% 66%, 24% 46%, 33% 60%, 41% 42%, 50% 58%, 59% 48%, 68% 62%, 77% 50%, 86% 64%, 94% 52%, 100% 62%, 100% 100%, 0 100%);
 }
 .tx[data-motif='ridge'] .tx__ridge--c {
   height: 42%;
-  animation-delay: 140ms;
+  animation-delay: 210ms;
   background: linear-gradient(180deg, rgba(17, 14, 11, 1), rgba(4, 6, 9, 1));
   clip-path: polygon(0 86%, 10% 72%, 20% 80%, 31% 64%, 42% 78%, 53% 62%, 64% 76%, 75% 66%, 86% 80%, 95% 70%, 100% 78%, 100% 100%, 0 100%);
 }
@@ -180,8 +180,8 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   background: linear-gradient(90deg, transparent, rgba(242, 200, 148, 0.9) 30%, rgba(255, 246, 232, 0.92) 50%, rgba(242, 200, 148, 0.9) 70%, transparent);
   transform: rotate(-16deg) scaleX(0.2);
   opacity: 0;
-  animation: tx-slash 340ms var(--ease-out) both;
-  animation-delay: calc(var(--tx-c) - 150ms + var(--i) * 90ms);
+  animation: tx-slash 510ms var(--ease-out) both;
+  animation-delay: calc(var(--tx-c) - 225ms + var(--i) * 135ms);
 }
 @keyframes tx-slash {
   0% { opacity: 0; transform: rotate(-16deg) scaleX(0.15); }
@@ -196,8 +196,8 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   width: 1px;
   height: 34%;
   background: linear-gradient(180deg, transparent, rgba(242, 200, 148, 0.5), transparent);
-  animation: tx-rain 560ms linear both;
-  animation-delay: calc(var(--i) * 46ms);
+  animation: tx-rain 840ms linear both;
+  animation-delay: calc(var(--i) * 69ms);
 }
 @keyframes tx-rain {
   from { transform: translate3d(0, 0, 0); opacity: 0; }
@@ -218,11 +218,11 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   background: linear-gradient(90deg, #100e0b, #0b0907 58%, #070605);
   box-shadow: inset 0 1px 0 rgba(242, 200, 148, 0.18);
   animation:
-    tx-bar-in calc(var(--tx-c) - 140ms) var(--ease-snap) both,
-    tx-bar-out calc(var(--tx-r) - 70ms) var(--ease) forwards;
+    tx-bar-in calc(var(--tx-c) - 210ms) var(--ease-snap) both,
+    tx-bar-out calc(var(--tx-r) - 105ms) var(--ease) forwards;
   animation-delay:
-    calc(var(--i, 0) * 18ms),
-    calc(var(--tx-c) + var(--tx-d) + (7 - var(--i, 0)) * 10ms);
+    calc(var(--i, 0) * 27ms),
+    calc(var(--tx-c) + var(--tx-d) + (7 - var(--i, 0)) * 15ms);
 }
 .tx[data-motif='plate'] .tx__bar::after {
   content: attr(data-no);
@@ -260,7 +260,7 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   opacity: 0;
   transform: scale(0.12);
   animation: tx-ring calc(var(--tx-c) + var(--tx-d)) var(--ease-out) both;
-  animation-delay: calc(70ms + var(--i) * 90ms);
+  animation-delay: calc(105ms + var(--i) * 135ms);
 }
 @keyframes tx-ring {
   0% { opacity: 0; transform: scale(0.12); }
@@ -283,11 +283,11 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
     repeating-linear-gradient(90deg, rgba(16, 10, 4, 0.55) 0 6px, transparent 6px 15px),
     linear-gradient(180deg, #120f0c, #070605 58%);
   animation:
-    tx-strip-in calc(var(--tx-c) - 130ms) var(--ease-snap) both,
-    tx-strip-out calc(var(--tx-r) - 60ms) var(--ease) forwards;
+    tx-strip-in calc(var(--tx-c) - 195ms) var(--ease-snap) both,
+    tx-strip-out calc(var(--tx-r) - 90ms) var(--ease) forwards;
   animation-delay:
-    calc(var(--i, 0) * 26ms),
-    calc(var(--tx-c) + var(--tx-d) + (5 - var(--i, 0)) * 14ms);
+    calc(var(--i, 0) * 39ms),
+    calc(var(--tx-c) + var(--tx-d) + (5 - var(--i, 0)) * 21ms);
 }
 @keyframes tx-strip-in {
   from { transform: translate3d(0, calc(var(--dir) * 103%), 0); }
@@ -324,8 +324,8 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   margin-left: -0.5px;
   background: linear-gradient(180deg, transparent, rgba(242, 200, 148, 0.9) 22%, rgba(255, 246, 232, 0.95) 50%, rgba(242, 200, 148, 0.9) 78%, transparent);
   opacity: 0;
-  animation: tx-seam 460ms var(--ease-out) both;
-  animation-delay: calc(var(--tx-c) - 70ms);
+  animation: tx-seam 690ms var(--ease-out) both;
+  animation-delay: calc(var(--tx-c) - 105ms);
 }
 @keyframes tx-gate-in-l { from { transform: translate3d(-102%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 @keyframes tx-gate-in-r { from { transform: translate3d(102%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
@@ -347,8 +347,8 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   justify-items: start;
   gap: clamp(7px, 1.1vh, 13px);
   animation:
-    tx-plate-in 260ms var(--ease-out) 110ms both,
-    tx-plate-out 240ms var(--ease) calc(var(--tx-c) + var(--tx-d)) forwards;
+    tx-plate-in 390ms var(--ease-out) 165ms both,
+    tx-plate-out 360ms var(--ease) calc(var(--tx-c) + var(--tx-d)) forwards;
 }
 .tx__no {
   display: flex;
@@ -386,8 +386,8 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   display: inline-block;
   opacity: 0;
   transform: translateY(0.46em);
-  animation: tx-char-in 300ms var(--ease-out) both;
-  animation-delay: calc(160ms + var(--i, 0) * 62ms);
+  animation: tx-char-in 450ms var(--ease-out) both;
+  animation-delay: calc(240ms + var(--i, 0) * 93ms);
 }
 .tx__seal {
   display: grid;
@@ -408,8 +408,8 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   line-height: 1;
   opacity: 0;
   transform: rotate(-6deg) scale(0.86);
-  animation: tx-seal-in 260ms var(--ease-snap) both;
-  animation-delay: calc(var(--tx-c) - 40ms);
+  animation: tx-seal-in 390ms var(--ease-snap) both;
+  animation-delay: calc(var(--tx-c) - 60ms);
 }
 .tx__bar-line {
   position: relative;
@@ -455,8 +455,8 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   z-index: 5;
   opacity: 0;
   animation:
-    tx-ticks-in 320ms var(--ease-out) 60ms both,
-    tx-ticks-out 220ms var(--ease) calc(var(--tx-c) + var(--tx-d)) forwards;
+    tx-ticks-in 480ms var(--ease-out) 90ms both,
+    tx-ticks-out 330ms var(--ease) calc(var(--tx-c) + var(--tx-d)) forwards;
 }
 .tx__ticks i {
   position: absolute;
@@ -485,7 +485,7 @@ html.is-txing .head__inner { opacity: 0.88; transition: opacity 0.3s ease; }
   background: radial-gradient(58% 46% at 50% 52%, rgba(242, 200, 148, 0.42), transparent 70%);
   mix-blend-mode: screen;
   opacity: 0;
-  animation: tx-flash 360ms ease-out calc(var(--tx-c) - 40ms) both;
+  animation: tx-flash 540ms ease-out calc(var(--tx-c) - 60ms) both;
 }
 @keyframes tx-flash {
   0% { opacity: 0; }
