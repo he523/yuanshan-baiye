@@ -161,12 +161,13 @@ class CloudStore implements MemberStore {
   }
 
   async list(): Promise<Member[]> {
-    let attempt = await this.#listAttempt(LIST_FIELDS);
+    /* 线上旧表仍有 weapon、未必有 school；先读兼容列，避免每次加载先打一条 400。
+       新装 schema 若已移除 weapon，再回退到 school。 */
+    let attempt = await this.#listAttempt(LEGACY_LIST_FIELDS);
     if (attempt.rows === undefined) {
-      /* 线上表还是旧 schema 时，select school 会 400；读回 weapon 后在 normalizeMember 里映射。 */
       const detail: unknown = await attempt.response.clone().json().catch(() => null);
-      const missingSchool = attempt.response.status === 400 && JSON.stringify(detail).includes("school");
-      if (missingSchool) attempt = await this.#listAttempt(LEGACY_LIST_FIELDS);
+      const missingWeapon = attempt.response.status === 400 && JSON.stringify(detail).includes("weapon");
+      if (missingWeapon) attempt = await this.#listAttempt(LIST_FIELDS);
       if (attempt.rows === undefined) throw await readError(attempt.response);
     }
     const rows = attempt.rows;

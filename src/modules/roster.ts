@@ -103,6 +103,14 @@ export function initRoster(): void {
   const joinedInput = need<HTMLInputElement>('input[name="joined"]', formDialog);
   const mottoInput = need<HTMLTextAreaElement>('textarea[name="motto"]', formDialog);
   const guildInput = need<HTMLInputElement>('input[name="guild"]', formDialog);
+  const nameCount = need<HTMLElement>('[data-count-for="name"]', formDialog);
+  const mottoCount = need<HTMLElement>('[data-count-for="motto"]', formDialog);
+  const schoolPicked = need<HTMLElement>("[data-school-picked]", formDialog);
+  const draftName = need<HTMLElement>("[data-preview-name]", formDialog);
+  const draftMeta = need<HTMLElement>("[data-preview-meta]", formDialog);
+  const draftMotto = need<HTMLElement>("[data-preview-motto]", formDialog);
+  const draftBadge = need<HTMLElement>("[data-preview-badge]", formDialog);
+  const code2Hint = need<HTMLElement>("[data-code2-hint]", formDialog);
   const preview = need<HTMLElement>("[data-portrait-preview]", formDialog);
   const pickBtn = need<HTMLButtonElement>("[data-portrait-pick]", formDialog);
   const picksEl = need<HTMLElement>(".picks", formDialog);
@@ -129,6 +137,7 @@ export function initRoster(): void {
   let formBusy = false;
   let deleteBusy = false;
   let loaded = false;
+  let announced = "";
   const portraits = new Map<string, string | null>();
 
   /* ---------------- 渲染 ---------------- */
@@ -298,6 +307,34 @@ export function initRoster(): void {
     }
   };
 
+  const announceRoster = (force = false): void => {
+    if (!loaded) return;
+    const signature = members
+      .map((member) => [member.id, member.name, member.school, member.role, member.motto].join("\u0001"))
+      .join("\u0002");
+    if (!force && signature === announced) return;
+    announced = signature;
+    $$<HTMLElement>("[data-member-count]").forEach((el) => {
+      el.dataset.count = String(members.length);
+      el.textContent = String(members.length);
+    });
+    document.dispatchEvent(
+      new CustomEvent("roster:change", {
+        detail: {
+          members: members.map((member) => ({
+            id: member.id,
+            name: member.name,
+            school: member.school,
+            role: member.role,
+            motto: member.motto,
+          })),
+          portrait: (id: string) => (store ? store.portrait(id) : Promise.resolve(null)),
+        },
+      }),
+    );
+  };
+  document.addEventListener("gallery:ready", () => announceRoster(true));
+
   const render = (): void => {
     renderFilters();
     list.replaceChildren();
@@ -336,6 +373,7 @@ export function initRoster(): void {
     }
     retryBtn.hidden = true;
     applyFilter(filter, false);
+    announceRoster();
   };
 
   const skeleton = (): void => {
@@ -529,8 +567,75 @@ export function initRoster(): void {
   const clearErrorOnEdit = (): void => {
     if (formError.textContent) clearFormError();
   };
-  form.addEventListener("input", clearErrorOnEdit);
-  form.addEventListener("change", clearErrorOnEdit);
+
+  const syncDraftPreview = (): void => {
+    const selected = schoolGrid.querySelector<HTMLInputElement>('input[name="school"]:checked')?.value ?? "";
+    const info = selected ? schoolInfo(selected) : null;
+    const name = nameInput.value.trim();
+    const motto = mottoInput.value.trim();
+    draftName.textContent = name || "未具名";
+    draftName.classList.toggle("is-muted", !name);
+    draftMeta.textContent = (roleSelect.value || "社众") + " · " + (info?.name ?? "流派未录");
+    draftMotto.textContent = motto || "一句话，让同袍记住你。";
+    draftMotto.classList.toggle("is-muted", !motto);
+    draftBadge.textContent = info?.glyph ?? "未";
+    draftBadge.dataset.family = info?.family ?? "none";
+    nameCount.textContent = "必填 · " + nameInput.value.length + " / 16";
+    mottoCount.textContent = mottoInput.value.length + " / 40 字";
+    schoolPicked.textContent = info ? "已选：" + info.name + " · " + info.weapons : "暂不填写，可以后再补。";
+    schoolPicked.classList.toggle("is-on", Boolean(info));
+  };
+
+  const syncCodeMatch = (): void => {
+    const matched = codeInput.value.length >= 6 && codeInput.value === code2Input.value;
+    code2Hint.textContent = matched ? "✓ 两次密语一致。" : "再输一次；点右侧眼睛可查看。";
+    code2Hint.classList.toggle("is-ok", matched);
+  };
+
+  const concealSecrets = (root: ParentNode): void => {
+    $$<HTMLInputElement>("input[data-secret]", root).forEach((input) => {
+      input.type = "password";
+    });
+    $$<HTMLButtonElement>("[data-eye]", root).forEach((button) => {
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", "显示密语");
+    });
+  };
+
+  const revealSecret = (button: HTMLButtonElement, input: HTMLInputElement): void => {
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    button.setAttribute("aria-pressed", String(show));
+    button.setAttribute("aria-label", show ? "隐藏密语" : "显示密语");
+    input.focus({ preventScroll: true });
+    if (show) {
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+    }
+  };
+
+  for (const dialog of [formDialog, deleteDialog]) {
+    dialog.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>("[data-eye]");
+      if (!button) return;
+      const input = document.getElementById(button.dataset.eye ?? "");
+      if (!(input instanceof HTMLInputElement)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      revealSecret(button, input);
+    });
+    dialog.addEventListener("close", () => concealSecrets(dialog));
+  }
+
+  const onFormEdit = (): void => {
+    clearErrorOnEdit();
+    syncDraftPreview();
+    syncCodeMatch();
+  };
+  form.addEventListener("input", onFormEdit);
+  form.addEventListener("change", onFormEdit);
 
   const paintUpload = (value: string | null | undefined, member: Member | null): void => {
     preview.replaceChildren();
@@ -585,6 +690,9 @@ export function initRoster(): void {
     mottoInput.value = member?.motto ?? "";
     for (const play of PLAYS) pickCheckbox(play, member?.playstyle.includes(play) ?? false);
     paintUpload(undefined, member ?? null);
+    concealSecrets(formDialog);
+    syncDraftPreview();
+    syncCodeMatch();
     if (!formDialog.open) formDialog.showModal();
     syncLock();
     window.setTimeout(() => nameInput.focus({ preventScroll: true }), 40);
@@ -709,6 +817,7 @@ export function initRoster(): void {
     deleteCode.value = "";
     deleteError.textContent = "";
     deleteBusy = false;
+    concealSecrets(deleteDialog);
     syncPhrase();
     if (detail.open) detail.close();
     if (!deleteDialog.open) deleteDialog.showModal();
@@ -758,6 +867,7 @@ export function initRoster(): void {
       members = await store.list();
       loaded = true;
       render();
+      announceRoster(true);
     } catch (error) {
       showToast("改动已提交，但名册没刷新：" + errorText(error));
     }
@@ -770,6 +880,7 @@ export function initRoster(): void {
       members = await store.list();
       loaded = true;
       render();
+      announceRoster(true);
     } catch (error) {
       if (!loaded) renderError(error);
       else showToast("名册没刷新：" + errorText(error));

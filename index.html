@@ -95,7 +95,7 @@
       <a href="#intel" data-nav="intel"><em>02</em><span>情报</span><i>INFORMATION</i></a>
       <a href="#roster" data-nav="roster"><em>03</em><span>同袍</span><i>ROSTER</i></a>
       <a href="#world" data-nav="world"><em>04</em><span>山门</span><i>WORLD</i></a>
-      <a href="#media" data-nav="media"><em>05</em><span>影集</span><i>MEDIA</i></a>
+      <a href="#media" data-nav="media" aria-label="同袍影集"><em>05</em><span>同袍</span><i>MEDIA</i></a>
       <a href="#more" data-nav="more"><em>06</em><span>入山</span><i>MORE</i></a>
     </nav>
     <p class="menu__foot">青山在远，行者将至。</p>
@@ -143,10 +143,10 @@
 
   <div class="hero__foot" data-reveal>
     <ul class="hero__meta">
-      <li><span>社众</span><b data-count="68">68</b><i>人</i></li>
-      <li><span>百业等级</span><b>柒</b></li>
+      <li><span>社众</span><b data-count="0" data-member-count>—</b><i>人</i></li>
+      <li><span>百业等级</span><b>陆</b></li>
       <li><span>驻地</span><b>开封 · 艳湖</b></li>
-      <li><span>赛季</span><b>长鸣</b></li>
+      <li><span>赛季</span><b>南吕相和·下</b></li>
     </ul>
     <p class="hero__legal">© 2026 YUANSHAN · 燕云十六声百业同人站 · <button type="button" data-credits-open>关于本站</button></p>
   </div>
@@ -346,8 +346,8 @@
       <dl class="world__facts" data-reveal>
         <div><dt>成立</dt><dd>2024 <i>·</i> 冬</dd></div>
         <div><dt>驻地</dt><dd>开封 <i>·</i> 艳湖</dd></div>
-        <div><dt>社众</dt><dd><b data-count="68">68</b> 人</dd></div>
-        <div><dt>等级</dt><dd>柒 级</dd></div>
+        <div><dt>社众</dt><dd><b data-count="0" data-member-count>—</b> 人</dd></div>
+        <div><dt>等级</dt><dd>陆 级</dd></div>
       </dl>
     </div>
 
@@ -373,94 +373,84 @@
 </section>
 
 <section class="screen screen--media" id="media" data-screen data-no="05" data-label="MEDIA" data-cn="影集" aria-labelledby="media-title">
-  <div class="media__inner">
-    <header class="media__side">
-      <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>卷五 · 山中有影<em>THE ALBUM</em></p>
-      <div class="screen__title-row">
-        <h2 class="screen__title" id="media-title" data-split>山中有影</h2>
-        <p class="screen__en" data-reveal>ABOUT THE ALBUM</p>
+  <div class="montage" data-montage>
+    <header class="montage__head">
+      <div class="montage__intro">
+        <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>卷五 · 山中有影<em>MONTAGE</em></p>
+        <div class="montage__title-row">
+          <h2 class="screen__title" id="media-title" data-split>山中有影</h2>
+          <p class="screen__en" data-reveal><b data-montage-frames>10</b> FRAMES · NO RETOUCH</p>
+        </div>
+        <p class="montage__lead" data-reveal>没修过。月亮就是那个月亮，雾就是那场雾。每一帧都是路上随手按下，每一段都还没散场。</p>
       </div>
-      <p class="media__lead" data-reveal>没修过。月亮就是那个月亮，雾就是那场雾。</p>
-      <p class="media__count" data-reveal><b>10</b><span>帧 · 皆是路上随手所截</span></p>
-      <p class="media__hint" data-reveal><span aria-hidden="true">↗</span> 点击放大 · 方向键切换 · Esc 关闭</p>
-      <ul class="media__toc" aria-hidden="true">
-        <li><i>01</i>月下浮山</li>
-        <li><i>02</i>云海山寺</li>
-        <li><i>03</i>夜灯</li>
-        <li><i>04</i>城墙落日</li>
-        <li><i>05</i>雨夜</li>
-        <li><i>06</i>金身</li>
-        <li><i>07</i>雪夜 · 持刀人</li>
-        <li><i>08</i>豹与武者</li>
-        <li><i>09</i>青山</li>
-        <li><i>10</i>雾湖</li>
-      </ul>
+      <aside class="montage__meta" data-reveal>
+        <p class="montage__count"><b data-montage-total>10</b><span>帧 · 皆是路上随手所截</span></p>
+        <p class="montage__note">点击一张，卡片会旋出来。悬停停流，方向键换片。</p>
+        <button class="montage__pause" type="button" data-montage-pause aria-pressed="false" aria-label="停住流动"><i aria-hidden="true"></i><span>停住流动</span></button>
+      </aside>
     </header>
 
-    <div class="gallery" data-gallery>
-      <figure class="tile tile--wide">
-        <button type="button" class="tile__btn" data-full="./media/gallery-06-1120.webp" data-cap="月下浮山" data-sub="侠境 · 夜" aria-label="放大查看：月下浮山">
-          <img data-src="./media/gallery-06-560.webp" data-srcset="./media/gallery-06-560.webp 560w, ./media/gallery-06-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="月色下悬浮的山与赶路的人" decoding="async" />
-          <span class="tile__cap"><em>01</em>月下浮山</span>
+    <div class="montage__stage" data-gallery data-montage-stage>
+      <div class="montage__glow" aria-hidden="true"><i></i><i></i></div>
+      <div class="montage__rows" data-montage-rows></div>
+      <div class="montage__seed" data-montage-seed>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-06-1120.webp" data-cap="月下浮山" data-sub="侠境 · 夜" data-note="月亮低得像是伸手就能碰到。山在雾里浮着，人只是路过。" data-shape="wide" data-tilt="-3.6" aria-label="展开：月下浮山">
+          <span class="mtile__media"><img data-src="./media/gallery-06-560.webp" data-srcset="./media/gallery-06-560.webp 560w, ./media/gallery-06-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="630" alt="月色下悬浮的山与赶路的人" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">01</span><strong>月下浮山</strong><small>侠境 · 夜</small></span>
         </button>
-      </figure>
-      <figure class="tile tile--tall">
-        <button type="button" class="tile__btn" data-full="./media/gallery-03-1120.webp" data-cap="云海山寺" data-sub="驻地 · 向西北" aria-label="放大查看：云海山寺">
-          <img data-src="./media/gallery-03-560.webp" data-srcset="./media/gallery-03-560.webp 560w, ./media/gallery-03-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="1493" alt="云雾中的山寺建筑群" decoding="async" />
-          <span class="tile__cap"><em>02</em>云海山寺</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-03-1120.webp" data-cap="云海山寺" data-sub="驻地 · 向西北" data-note="钟声从云底下传上来，走了很久才到耳朵里。" data-shape="tall" data-tilt="2.8" aria-label="展开：云海山寺">
+          <span class="mtile__media"><img data-src="./media/gallery-03-560.webp" data-srcset="./media/gallery-03-560.webp 560w, ./media/gallery-03-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="1493" alt="云雾中的山寺建筑群" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">02</span><strong>云海山寺</strong><small>驻地 · 向西北</small></span>
         </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-04-1120.webp" data-cap="夜灯" data-sub="人像 · 夜" aria-label="放大查看：夜灯">
-          <img data-src="./media/gallery-04-560.webp" data-srcset="./media/gallery-04-560.webp 560w, ./media/gallery-04-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="灯影里的女子特写" decoding="async" />
-          <span class="tile__cap"><em>03</em>夜灯</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-04-1120.webp" data-cap="夜灯" data-sub="人像 · 夜" data-note="灯是暖的，风是冷的。她站在两者之间。" data-shape="square" data-tilt="-1.6" aria-label="展开：夜灯">
+          <span class="mtile__media"><img data-src="./media/gallery-04-560.webp" data-srcset="./media/gallery-04-560.webp 560w, ./media/gallery-04-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="630" alt="灯影里的女子特写" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">03</span><strong>夜灯</strong><small>人像 · 夜</small></span>
         </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-01-1120.webp" data-cap="城墙落日" data-sub="开封 · 西" aria-label="放大查看：城墙落日">
-          <img data-src="./media/gallery-01-560.webp" data-srcset="./media/gallery-01-560.webp 560w, ./media/gallery-01-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="夕阳照在城墙上，人影被拉长" decoding="async" />
-          <span class="tile__cap"><em>04</em>城墙落日</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-01-1120.webp" data-cap="城墙落日" data-sub="开封 · 西" data-note="落日把城墙烧成一条金线。收工的人从线上走回家。" data-shape="wide" data-tilt="4.2" aria-label="展开：城墙落日">
+          <span class="mtile__media"><img data-src="./media/gallery-01-560.webp" data-srcset="./media/gallery-01-560.webp 560w, ./media/gallery-01-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="630" alt="夕阳照在城墙上，人影被拉长" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">04</span><strong>城墙落日</strong><small>开封 · 西</small></span>
         </button>
-      </figure>
-      <figure class="tile tile--wide">
-        <button type="button" class="tile__btn" data-full="./media/gallery-09-1120.webp" data-cap="雨夜" data-sub="对决 · 雨" aria-label="放大查看：雨夜对决">
-          <img data-src="./media/gallery-09-560.webp" data-srcset="./media/gallery-09-560.webp 560w, ./media/gallery-09-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="雨夜里两名武者拔刀相向" decoding="async" />
-          <span class="tile__cap"><em>05</em>雨夜</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-09-1120.webp" data-cap="雨夜" data-sub="对决 · 雨" data-note="雨把刀声压得很低，只有脚边的水花记得发生了什么。" data-shape="wide" data-tilt="-2.4" aria-label="展开：雨夜">
+          <span class="mtile__media"><img data-src="./media/gallery-09-560.webp" data-srcset="./media/gallery-09-560.webp 560w, ./media/gallery-09-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="630" alt="雨夜里两名武者拔刀相向" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">05</span><strong>雨夜</strong><small>对决 · 雨</small></span>
         </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-02-1120.webp" data-cap="金身" data-sub="破军 · 首领" aria-label="放大查看：金身首领">
-          <img data-src="./media/gallery-02-560.webp" data-srcset="./media/gallery-02-560.webp 560w, ./media/gallery-02-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="金色佛身前挥刀的武者" decoding="async" />
-          <span class="tile__cap"><em>06</em>金身</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-02-1120.webp" data-cap="金身" data-sub="破军 · 首领" data-note="金身不说话。它只是坐在那里，让所有人知道什么叫不可撼动。" data-shape="square" data-tilt="3.2" aria-label="展开：金身">
+          <span class="mtile__media"><img data-src="./media/gallery-02-560.webp" data-srcset="./media/gallery-02-560.webp 560w, ./media/gallery-02-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="630" alt="金色佛身前挥刀的武者" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">06</span><strong>金身</strong><small>破军 · 首领</small></span>
         </button>
-      </figure>
-      <figure class="tile tile--portrait">
-        <button type="button" class="tile__btn" data-full="./media/portrait-1080.webp" data-cap="雪夜 · 持刀人" data-sub="题图 · 冬" aria-label="放大查看：雪夜持刀人">
-          <img data-src="./media/portrait-720.webp" data-srcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" sizes="(max-width: 760px) 46vw, 30vw" width="1080" height="1920" alt="雪夜里持红刃的背影" decoding="async" />
-          <span class="tile__cap"><em>07</em>雪夜 · 持刀人</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/portrait-1080.webp" data-cap="雪夜 · 持刀人" data-sub="题图 · 冬" data-note="雪落进刀鞘之前，先落在了肩上。他没有回头。" data-shape="portrait" data-tilt="-4.8" aria-label="展开：雪夜 · 持刀人">
+          <span class="mtile__media"><img data-src="./media/portrait-720.webp" data-srcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" sizes="(max-width: 820px) 42vw, 18vw" width="1080" height="1920" alt="雪夜里持红刃的背影" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">07</span><strong>雪夜 · 持刀人</strong><small>题图 · 冬</small></span>
         </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-07-1120.webp" data-cap="豹与武者" data-sub="野猎" aria-label="放大查看：豹与武者">
-          <img data-src="./media/gallery-07-560.webp" data-srcset="./media/gallery-07-560.webp 560w, ./media/gallery-07-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="河滩上武者与猎豹并肩" decoding="async" />
-          <span class="tile__cap"><em>08</em>豹与武者</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-07-1120.webp" data-cap="豹与武者" data-sub="野猎" data-note="河滩上，人和豹走成了同一种步调。谁也没打算先开口。" data-shape="wide" data-tilt="1.8" aria-label="展开：豹与武者">
+          <span class="mtile__media"><img data-src="./media/gallery-07-560.webp" data-srcset="./media/gallery-07-560.webp 560w, ./media/gallery-07-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="630" alt="河滩上武者与猎豹并肩" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">08</span><strong>豹与武者</strong><small>野猎</small></span>
         </button>
-      </figure>
-      <figure class="tile tile--tall">
-        <button type="button" class="tile__btn" data-full="./media/gallery-05-1120.webp" data-cap="青山" data-sub="行路" aria-label="放大查看：青山">
-          <img data-src="./media/gallery-05-560.webp" data-srcset="./media/gallery-05-560.webp 560w, ./media/gallery-05-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="1493" alt="绿草掩映的山洞入口" decoding="async" />
-          <span class="tile__cap"><em>09</em>青山</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-05-1120.webp" data-cap="青山" data-sub="行路" data-note="山口开着，像一句没说完的话。走进去的人才听得见后半句。" data-shape="tall" data-tilt="-3.1" aria-label="展开：青山">
+          <span class="mtile__media"><img data-src="./media/gallery-05-560.webp" data-srcset="./media/gallery-05-560.webp 560w, ./media/gallery-05-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="1493" alt="绿草掩映的山洞入口" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">09</span><strong>青山</strong><small>行路</small></span>
         </button>
-      </figure>
-      <figure class="tile tile--wide">
-        <button type="button" class="tile__btn" data-full="./media/gallery-08-1120.webp" data-cap="雾湖" data-sub="对望 · 晨" aria-label="放大查看：雾湖对望">
-          <img data-src="./media/gallery-08-560.webp" data-srcset="./media/gallery-08-560.webp 560w, ./media/gallery-08-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="晨雾的湖面上两人隔水相望" decoding="async" />
-          <span class="tile__cap"><em>10</em>雾湖</span>
+        <button class="mtile" type="button" data-montage-item data-full="./media/gallery-08-1120.webp" data-cap="雾湖" data-sub="对望 · 晨" data-note="雾把湖面收走了。只剩两个人，隔着一段看不见的水。" data-shape="wide" data-tilt="2.2" aria-label="展开：雾湖">
+          <span class="mtile__media"><img data-src="./media/gallery-08-560.webp" data-srcset="./media/gallery-08-560.webp 560w, ./media/gallery-08-1120.webp 1120w" sizes="(max-width: 820px) 42vw, 18vw" width="1120" height="630" alt="晨雾的湖面上两人隔水相望" decoding="async" loading="lazy" /></span>
+          <span class="mtile__veil" aria-hidden="true"></span>
+          <span class="mtile__copy"><span class="mtile__no">10</span><strong>雾湖</strong><small>对望 · 晨</small></span>
         </button>
-      </figure>
+      </div>
+      <span class="montage__fade montage__fade--l" aria-hidden="true"></span>
+      <span class="montage__fade montage__fade--r" aria-hidden="true"></span>
+      <p class="montage__hint"><span aria-hidden="true">↗</span> 点击展开 · ← → 换片 · Esc 合上</p>
     </div>
   </div>
-  <div class="screen__ghost" aria-hidden="true">MEDIA</div>
+  <div class="screen__ghost" aria-hidden="true">MONTAGE</div>
 </section>
 
 <section class="screen screen--more" id="more" data-screen data-no="06" data-label="MORE" data-cn="入山" aria-labelledby="more-title">
@@ -627,14 +617,27 @@
   <button class="mdialog__close" type="button" data-form-close aria-label="关闭">×</button>
   <div class="mdialog__sheet mdialog__sheet--form">
     <header class="mform__head">
-      <p class="mform__kicker" data-form-kicker>同袍录 · 新页</p>
-      <h2 class="mform__title" id="form-title" data-form-title>登记入册</h2>
-      <p class="mform__note">写下的字会出现在名册上，请用同袍认得的名字。</p>
+      <div class="mform__intro">
+        <p class="mform__kicker" data-form-kicker>同袍录 · 新页</p>
+        <h2 class="mform__title" id="form-title" data-form-title>登记入册</h2>
+        <p class="mform__note">写下的字会出现在名册上，请用同袍认得的名字。</p>
+        <p class="mform__meta"><span>约 2 分钟</span><span>可随时回来改</span></p>
+      </div>
+      <aside class="mform__draft" data-form-preview aria-hidden="true">
+        <span class="mform__draft-kicker">名册试写</span>
+        <div class="mform__draft-head">
+          <span class="school-ico school-ico--preview" data-preview-badge data-family="none">未</span>
+          <b data-preview-name>未具名</b>
+        </div>
+        <small data-preview-meta>社众 · 流派未录</small>
+        <p class="mform__draft-motto" data-preview-motto>一句话，让同袍记住你。</p>
+        <span class="mform__draft-seal">录</span>
+      </aside>
     </header>
     <form class="mform" data-member-form novalidate>
       <div class="mform__grid">
         <label class="field field--span">
-          <span class="field__label">角色名<em>必填</em></span>
+          <span class="field__label">角色名<em data-count-for="name">必填 · 0 / 16</em></span>
           <input type="text" name="name" maxlength="16" autocomplete="off" placeholder="游戏内角色名" required />
         </label>
         <label class="field">
@@ -649,6 +652,7 @@
         <div class="field field--span">
           <span class="field__label">武学流派<em>可选 · 十二流</em></span>
           <div class="schools" data-school-grid role="radiogroup" aria-label="武学流派"></div>
+          <p class="schools__picked" data-school-picked aria-live="polite">未选流派，可留空。</p>
           <p class="field__error" data-field-error hidden></p>
         </div>
         <label class="field">
@@ -675,7 +679,7 @@
           <input type="month" name="joined" />
         </label>
         <label class="field field--span">
-          <span class="field__label">江湖签名<em>40 字以内</em></span>
+          <span class="field__label">江湖签名<em data-count-for="motto">0 / 40 字</em></span>
           <textarea name="motto" rows="2" maxlength="40" placeholder="一句话，让同袍记住你。"></textarea>
         </label>
         <div class="field field--span">
@@ -703,21 +707,37 @@
         </div>
       </div>
 
-      <div class="mform__divider"><span>本人凭据</span></div>
-      <label class="field">
-        <span class="field__label" data-code-label>设置本人密语</span>
-        <input type="password" name="code" minlength="6" maxlength="32" autocomplete="new-password" placeholder="6–32 位，只有你知道" required aria-describedby="code-error" />
-        <p class="field__error" id="code-error" data-field-error hidden></p>
-      </label>
-      <label class="field" data-confirm-row>
-        <span class="field__label">再输一次</span>
-        <input type="password" name="code2" minlength="6" maxlength="32" autocomplete="new-password" placeholder="确认密语" aria-describedby="code2-error" />
-        <p class="field__error" id="code2-error" data-field-error hidden></p>
-      </label>
-      <label class="field" data-guild-row>
-        <span class="field__label">百业暗号<em>若社主已设置</em></span>
-        <input type="text" name="guild" maxlength="24" autocomplete="off" placeholder="没有设置可留空" />
-      </label>
+      <div class="mform__divider"><span>本人凭据</span><em>只用于改页与除名</em></div>
+      <div class="mform__secrets">
+        <div class="field">
+          <label class="field__label" for="member-code" data-code-label>设置本人密语</label>
+          <span class="field__control">
+            <input id="member-code" type="password" name="code" minlength="6" maxlength="32" autocomplete="new-password" placeholder="6–32 位，只有你知道" required data-secret aria-describedby="code-hint code-error" />
+            <button class="field__eye" type="button" data-eye="member-code" aria-controls="member-code" aria-label="显示密语" aria-pressed="false">
+              <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.4-5.8 9.2-5.8S21.2 12 21.2 12s-3.4 5.8-9.2 5.8S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+              <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.4A9.8 9.8 0 0 1 12 6.3c5.8 0 9.2 5.7 9.2 5.7a16 16 0 0 1-2.8 3.4"/><path d="M6.4 6.9A16.3 16.3 0 0 0 2.8 12S6.2 17.7 12 17.7c1.3 0 2.5-.3 3.5-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button>
+          </span>
+          <p class="field__hint" id="code-hint">6–32 位；用一句只有你记得住的话。</p>
+          <p class="field__error" id="code-error" data-field-error hidden></p>
+        </div>
+        <div class="field" data-confirm-row>
+          <label class="field__label" for="member-code2">再输一次</label>
+          <span class="field__control">
+            <input id="member-code2" type="password" name="code2" minlength="6" maxlength="32" autocomplete="new-password" placeholder="确认密语" data-secret aria-describedby="code2-hint code2-error" />
+            <button class="field__eye" type="button" data-eye="member-code2" aria-controls="member-code2" aria-label="显示密语" aria-pressed="false">
+              <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.4-5.8 9.2-5.8S21.2 12 21.2 12s-3.4 5.8-9.2 5.8S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+              <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.4A9.8 9.8 0 0 1 12 6.3c5.8 0 9.2 5.7 9.2 5.7a16 16 0 0 1-2.8 3.4"/><path d="M6.4 6.9A16.3 16.3 0 0 0 2.8 12S6.2 17.7 12 17.7c1.3 0 2.5-.3 3.5-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+            </button>
+          </span>
+          <p class="field__hint" id="code2-hint" data-code2-hint>再输一次；点右侧眼睛可查看。</p>
+          <p class="field__error" id="code2-error" data-field-error hidden></p>
+        </div>
+        <label class="field" data-guild-row>
+          <span class="field__label">百业暗号<em>若社主已设置</em></span>
+          <input type="text" name="guild" maxlength="24" autocomplete="off" placeholder="没有设置可留空" />
+        </label>
+      </div>
       <p class="mform__notice" data-form-notice hidden></p>
       <p class="mform__error" data-form-error role="alert" hidden></p>
       <div class="mform__actions">
@@ -739,10 +759,17 @@
       <input type="text" data-delete-phrase autocomplete="off" placeholder="江湖路远，有缘再见" aria-describedby="delete-match" />
       <span class="delete__match" id="delete-match" data-delete-match aria-live="polite">还差一点</span>
     </label>
-    <label class="field">
-      <span class="field__label">本人密语</span>
-      <input type="password" data-delete-code autocomplete="current-password" placeholder="只有你知道" />
-    </label>
+    <div class="field">
+      <label class="field__label" for="delete-code">本人密语</label>
+      <span class="field__control">
+        <input id="delete-code" type="password" data-delete-code data-secret autocomplete="current-password" placeholder="只有你知道" aria-describedby="delete-code-hint" />
+        <button class="field__eye" type="button" data-eye="delete-code" aria-controls="delete-code" aria-label="显示密语" aria-pressed="false">
+          <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.4-5.8 9.2-5.8S21.2 12 21.2 12s-3.4 5.8-9.2 5.8S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.4A9.8 9.8 0 0 1 12 6.3c5.8 0 9.2 5.7 9.2 5.7a16 16 0 0 1-2.8 3.4"/><path d="M6.4 6.9A16.3 16.3 0 0 0 2.8 12S6.2 17.7 12 17.7c1.3 0 2.5-.3 3.5-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </span>
+      <p class="field__hint" id="delete-code-hint">点右侧眼睛可核对输入。</p>
+    </div>
     <p class="mform__error" data-delete-error role="alert"></p>
     <div class="mform__actions">
       <button class="pbtn pbtn--quiet" type="button" data-delete-cancel>再想想</button>
@@ -769,20 +796,29 @@
   </div>
 </dialog>
 
-<dialog class="light" data-light aria-label="图片查看">
-  <div class="light__inner">
-    <button class="light__close" type="button" data-light-close aria-label="关闭"><span></span><span></span></button>
-    <button class="light__nav light__nav--prev" type="button" data-light-prev aria-label="上一张"><span aria-hidden="true">←</span></button>
-    <figure class="light__figure">
-      <img data-light-img alt="" />
-      <figcaption>
-        <span data-light-cap></span>
-        <i data-light-sub></i>
-        <em data-light-count></em>
-      </figcaption>
+<dialog class="montage-dialog" data-montage-dialog aria-labelledby="montage-detail-title">
+  <article class="mcard" data-montage-card>
+    <button class="mcard__close" type="button" data-montage-close aria-label="关闭"><span></span><span></span></button>
+    <figure class="mcard__visual">
+      <div class="mcard__blur" data-montage-blur aria-hidden="true"></div>
+      <img class="mcard__img" data-montage-img alt="" />
+      <span class="mcard__watermark" data-montage-no aria-hidden="true">01</span>
+      <figcaption class="mcard__frame"><span>远山影集</span><i></i><span>NO RETOUCH</span></figcaption>
     </figure>
-    <button class="light__nav light__nav--next" type="button" data-light-next aria-label="下一张"><span aria-hidden="true">→</span></button>
-  </div>
+    <div class="mcard__body">
+      <p class="mcard__eyebrow"><span data-montage-count>01 / 10</span><i></i><span data-montage-sub>侠境 · 夜</span></p>
+      <h2 class="mcard__title" id="montage-detail-title" data-montage-title>月下浮山</h2>
+      <p class="mcard__note" data-montage-note></p>
+      <div class="mcard__rule"></div>
+      <footer class="mcard__foot">
+        <span class="mcard__sig">远山 · 山中有影 <em>VOL. 05</em></span>
+        <div class="mcard__nav">
+          <button type="button" data-montage-prev aria-label="上一张"><span aria-hidden="true">←</span><small>上一张</small></button>
+          <button type="button" data-montage-next aria-label="下一张"><span aria-hidden="true">→</span><small>下一张</small></button>
+        </div>
+      </footer>
+    </div>
+  </article>
 </dialog>
 
 <div class="toast" data-toast role="status" aria-live="polite"></div>

@@ -129,7 +129,7 @@ type DeferredPanel = { selector: string; load: () => Promise<() => void>; done: 
 const panels: DeferredPanel[] = [
   { selector: "[data-tabs]", load: () => import("./modules/tabs").then((m) => m.initTabs), done: false },
   { selector: "[data-weekly]", load: () => import("./modules/weekly").then((m) => m.initWeekly), done: false },
-  { selector: "[data-roster]", load: () => import("./modules/roster").then((m) => m.initRoster), done: false },
+  { selector: "[data-roster], [data-member-count], [data-gallery]", load: () => import("./modules/roster").then((m) => m.initRoster), done: false },
   { selector: "[data-gallery]", load: () => import("./modules/gallery").then((m) => m.initGallery), done: false },
   { selector: "[data-accordion]", load: () => import("./modules/accordion").then((m) => m.initAccordion), done: false },
 ];
