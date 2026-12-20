@@ -127,17 +127,6 @@ export function disposeTarget(gl: GL, target: Target): void {
   gl.deleteTexture(target.texture);
 }
 
-export function clearTarget(gl: GL, target: Target | null): void {
-  if (target) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
-    gl.viewport(0, 0, target.width, target.height);
-  } else {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  }
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-}
-
 export function fitCanvas(
   gl: GL,
   canvas: HTMLCanvasElement,

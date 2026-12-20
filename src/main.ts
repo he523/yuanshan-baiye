@@ -3,11 +3,6 @@ import { initDeck } from "./modules/deck";
 import { splitTitles } from "./modules/reveal";
 import { initSnow } from "./modules/snow";
 import { ambience } from "./modules/audio";
-import { initTabs } from "./modules/tabs";
-import { initWeekly } from "./modules/weekly";
-import { initRoster } from "./modules/roster";
-import { initGallery } from "./modules/gallery";
-import { initAccordion } from "./modules/accordion";
 import { initCredits } from "./modules/credits";
 import { $, $$ } from "./modules/util";
 import { showToast } from "./modules/toast";
@@ -21,11 +16,6 @@ import {
 
 splitTitles();
 initChrome();
-initTabs();
-initWeekly();
-initRoster();
-initGallery();
-initAccordion();
 initCredits();
 
 const snowCanvas = $<HTMLCanvasElement>("[data-snow]");
@@ -130,8 +120,53 @@ function onTurnStart(): void {
   fxController?.pause();
 }
 
+/* ---- deferred panels -----------------------------------------------------
+   The six screens share one viewport, so an <img loading="lazy"> inside a
+   hidden screen is still "in view" and the browser fetches it anyway. Each
+   screen's art and its module are therefore pulled in on the commit that
+   shows it — while the turn is still covered. */
+type DeferredPanel = { selector: string; load: () => Promise<() => void>; done: boolean };
+const panels: DeferredPanel[] = [
+  { selector: "[data-tabs]", load: () => import("./modules/tabs").then((m) => m.initTabs), done: false },
+  { selector: "[data-weekly]", load: () => import("./modules/weekly").then((m) => m.initWeekly), done: false },
+  { selector: "[data-roster]", load: () => import("./modules/roster").then((m) => m.initRoster), done: false },
+  { selector: "[data-gallery]", load: () => import("./modules/gallery").then((m) => m.initGallery), done: false },
+  { selector: "[data-accordion]", load: () => import("./modules/accordion").then((m) => m.initAccordion), done: false },
+];
+
+function hydrateImages(root: ParentNode): void {
+  root.querySelectorAll<HTMLImageElement>("img[data-src], img[data-srcset]").forEach((img) => {
+    img.removeAttribute("loading");
+    const srcset = img.dataset.srcset;
+    const src = img.dataset.src;
+    if (srcset) {
+      img.srcset = srcset;
+      img.removeAttribute("data-srcset");
+    }
+    if (src) {
+      img.src = src;
+      img.removeAttribute("data-src");
+    }
+  });
+}
+
+function runDeferred(id: string): void {
+  const screen = document.getElementById(id);
+  if (!screen) return;
+  hydrateImages(screen);
+  for (const panel of panels) {
+    if (panel.done || !screen.querySelector(panel.selector)) continue;
+    panel.done = true;
+    panel.load()
+      .then((init) => init())
+      .catch(() => {
+        panel.done = false;
+      });
+  }
+}
 function onScreenCommit(id: string): void {
   currentScreen = id;
+  runDeferred(id);
 }
 
 function onScreenReveal(id: string): void {
@@ -141,6 +176,7 @@ function onScreenReveal(id: string): void {
     fxController?.pause();
     return;
   }
+  runDeferred(id);
   if (id === "index") startSnow2D();
   else pauseSnow2D();
   fxController?.setScreen(id);
@@ -148,6 +184,7 @@ function onScreenReveal(id: string): void {
 }
 
 initDeck({ onChange: onScreenCommit, onTurnStart, onReveal: onScreenReveal });
+runDeferred(currentScreen);
 syncFxSwitch();
 if (currentScreen === "index") startSnow2D();
 

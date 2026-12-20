@@ -28,7 +28,7 @@ class Ambience {
   constructor() {
     this.el = new Audio();
     this.el.loop = true;
-    this.el.preload = "auto";
+    this.el.preload = "none";
     this.el.volume = 0;
     this.el.addEventListener("error", () => {
       this.errored = true;
@@ -57,7 +57,19 @@ class Ambience {
 
     this.onChange(() => this.syncUI());
 
-    if (this.enabled) void this.autostart();
+    if (!this.enabled) return;
+    const policy = autoplayPolicy();
+    if (policy === "disallowed" || policy === "allowed-muted") {
+      // The browser will refuse, or only allow a muted start: do not pull
+      // the whole track over the wire for a sound nobody hears.
+      this.armGesture();
+      return;
+    }
+    // "allowed", or an engine without the policy query: try, but never in
+    // the way of the first paint.
+    window.setTimeout(() => {
+      if (this.enabled && !this.started) void this.autostart();
+    }, policy === "allowed" ? 0 : 900);
   }
 
   /** 进站即播放：先试有声播放，被拦截就静音起步、等第一次交互再放开。 */
@@ -111,6 +123,7 @@ class Ambience {
 
   private async resume(): Promise<void> {
     if (!this.enabled) return;
+    await this.ensureSrc();
     try {
       if (this.el.muted) {
         this.el.muted = false;
@@ -243,6 +256,16 @@ class Ambience {
       if (p < 1) this.fadeFrame = requestAnimationFrame(step);
     };
     this.fadeFrame = requestAnimationFrame(step);
+  }
+}
+
+/** Chrome 的媒体自动播放策略：allowed / allowed-muted / disallowed。 */
+function autoplayPolicy(): string {
+  const nav = navigator as unknown as { getAutoplayPolicy?: (type: string) => string };
+  try {
+    return nav.getAutoplayPolicy?.("mediaelement") ?? "unknown";
+  } catch {
+    return "unknown";
   }
 }
 

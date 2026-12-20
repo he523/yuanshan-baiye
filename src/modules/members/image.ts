@@ -44,6 +44,3 @@ export async function fileToPortrait(file: File): Promise<string> {
   if (data.length > MAX_DATA) throw new Error("这张图压完还是太大，换一张简单些的。");
   return data;
 }
-
-export const portraitBytes = (data: string): number =>
-  Math.round((data.length - data.indexOf(",") - 1) * 0.75);

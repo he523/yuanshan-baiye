@@ -246,5 +246,4 @@ export function initTurn(): Turn {
   };
 }
 
-export const TURN_MS = C + D + R;
 

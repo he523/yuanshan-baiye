@@ -4,9 +4,7 @@ export type Role = (typeof ROLES)[number];
 export const PLAYS = ["百业战", "首领挑战", "探索收集", "闲趣生活", "货运经营", "拍照游历"] as const;
 export type Play = (typeof PLAYS)[number];
 
-export const WEAPONS = ["剑", "双刀", "枪", "陌刀", "绳镖", "扇", "伞", "唐横刀", "手甲", "舞绫鼓"];
 
-export const ONLINE = ["白日", "傍晚", "深夜", "周末", "不定"];
 
 export type Member = {
   id: string;
@@ -75,8 +73,6 @@ export const joinedLabel = (value: string): string => {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value);
   return match ? `${match[1]}.${match[2]}` : "";
 };
-
-export const roleOf = (value: string): Role => (isRole(value) ? value : "社众");
 
 /** 出问题时该高亮哪一栏。 */
 export type DraftField = "name" | "role" | "weapon" | "playstyle" | "motto" | "joined" | "portrait";
