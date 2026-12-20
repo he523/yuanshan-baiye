@@ -58,18 +58,16 @@ class Ambience {
     this.onChange(() => this.syncUI());
 
     if (!this.enabled) return;
-    const policy = autoplayPolicy();
-    if (policy === "disallowed" || policy === "allowed-muted") {
-      // The browser will refuse, or only allow a muted start: do not pull
-      // the whole track over the wire for a sound nobody hears.
+    // Only autoplay when the browser explicitly allows it. "unknown" (Firefox/Safari have no
+    // such API) counts as blocked: those browsers block audible autoplay anyway, and trying
+    // costs a full 1.75 MB download for nothing.
+    if (autoplayPolicy() !== "allowed") {
       this.armGesture();
       return;
     }
-    // "allowed", or an engine without the policy query: try, but never in
-    // the way of the first paint.
     window.setTimeout(() => {
       if (this.enabled && !this.started) void this.autostart();
-    }, policy === "allowed" ? 0 : 900);
+    }, 300);
   }
 
   /** 进站即播放：先试有声播放，被拦截就静音起步、等第一次交互再放开。 */
