@@ -310,7 +310,7 @@ export function initRoster(): void {
   const announceRoster = (force = false): void => {
     if (!loaded) return;
     const signature = members
-      .map((member) => [member.id, member.name, member.school, member.role, member.motto].join("\u0001"))
+      .map((member) => [member.id, member.name, member.school, member.role, member.motto, member.portrait ?? ""].join("\u0001"))
       .join("\u0002");
     if (!force && signature === announced) return;
     announced = signature;
@@ -327,8 +327,12 @@ export function initRoster(): void {
             school: member.school,
             role: member.role,
             motto: member.motto,
+            portrait: member.portrait ?? null,
           })),
+          portraitId: members.map((member) => member.id + ":" + (member.portrait ?? "")).join("|"),
           portrait: (id: string) => (store ? store.portrait(id) : Promise.resolve(null)),
+          portraits: (ids: string[]) =>
+            store ? store.portraits(ids) : Promise.resolve(new Map(ids.map((id) => [id, null]))),
         },
       }),
     );

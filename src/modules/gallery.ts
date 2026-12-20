@@ -23,7 +23,9 @@ type RosterMember = {
 
 type RosterDetail = {
   members: RosterMember[];
-  portrait: (id: string) => Promise<string | null>;
+  portrait?: (id: string) => Promise<string | null>;
+  portraits?: (ids: string[]) => Promise<Map<string, string | null>>;
+  portraitId?: string;
 };
 
 const pad2 = (value: number): string => String(value).padStart(2, "0");
@@ -60,7 +62,7 @@ const memberPoster = (member: RosterMember): string => {
  * 05 · 影集
  *
  * 静态 seed 保证无 JS / reduced-motion 时仍能看图；有 JS 时把 seed
- * 复制成三行无缝轨道，点击任意卡片展开旋转详情。
+ * 复制成多行无缝轨道，点击任意卡片展开旋转详情。
  */
 export function initGallery(): void {
   const montage = $<HTMLElement>("[data-montage]");
@@ -95,7 +97,9 @@ export function initGallery(): void {
   let shots: Shot[] = [...baseShots];
   let memberShots: Shot[] = [];
   let memberRequest = 0;
-  const portraitCache = new Map<string, string>();
+  let portraitVersion = "";
+  const portraitCache = new Map<string, string | null>();
+  let portraitBatch: { key: string; promise: Promise<Map<string, string | null>> } | null = null;
 
   const pause = $<HTMLButtonElement>("[data-montage-pause]", montage);
   pause?.addEventListener("click", () => {
@@ -124,7 +128,7 @@ export function initGallery(): void {
     image.src = shot.src;
     image.alt = shot.alt;
     image.decoding = "async";
-    image.loading = position < shots.length ? "eager" : "lazy";
+    image.loading = position < 5 ? "eager" : "lazy";
     media.append(image);
 
     const veil = document.createElement("span");
@@ -153,6 +157,10 @@ export function initGallery(): void {
 
   const buildRows = (count = rowCount()): void => {
     rowsEl.replaceChildren();
+    const stageWidth = Math.max(320, stage.clientWidth);
+    const rowHeight = Math.max(72, (stage.clientHeight - (count - 1) * 12) / count);
+    const minFill = Math.max(7, Math.ceil(stageWidth / (rowHeight * 1.25)) + 2);
+    const perRow = Math.max(minFill, Math.ceil(shots.length / count));
     for (let rowIndex = 0; rowIndex < count; rowIndex += 1) {
       const row = document.createElement("div");
       row.className = "montage__row";
@@ -164,8 +172,8 @@ export function initGallery(): void {
 
       const set = document.createElement("div");
       set.className = "montage__set";
-      for (let position = 0; position < shots.length; position += 1) {
-        const shot = shots[(position + rowIndex * 3) % shots.length];
+      for (let position = 0; position < perRow; position += 1) {
+        const shot = shots[(rowIndex * perRow + position) % shots.length];
         set.append(makeTile(shot, position));
       }
 
@@ -183,24 +191,44 @@ export function initGallery(): void {
     montage.classList.add("is-enhanced");
   };
 
+  /** 同一批 id 只发一次请求；null 也缓存，避免反复查空。 */
+  const loadPortraitBatch = async (ids: string[], detail: RosterDetail): Promise<void> => {
+    const missing = Array.from(new Set(ids)).filter((id) => !portraitCache.has(id));
+    if (missing.length === 0) return;
+    const key = missing.slice().sort().join("\u0001");
+    let promise = portraitBatch?.key === key ? portraitBatch.promise : null;
+    if (!promise) {
+      promise = detail.portraits
+        ? detail.portraits(missing)
+        : Promise.all(
+            missing.map(async (id) => {
+              try {
+                return [id, (await detail.portrait?.(id)) ?? null] as const;
+              } catch {
+                return [id, null] as const;
+              }
+            }),
+          ).then((entries) => new Map(entries));
+      const current = promise;
+      portraitBatch = { key, promise: current };
+      void current.finally(() => {
+        if (portraitBatch?.promise === current) portraitBatch = null;
+      }).catch(() => undefined);
+    }
+    const map = await promise.catch(() => new Map<string, string | null>());
+    for (const id of missing) portraitCache.set(id, map.get(id) ?? null);
+  };
+
   const syncMemberFlood = async (detail: RosterDetail): Promise<void> => {
     const token = ++memberRequest;
-    const loaded = await Promise.all(
-      detail.members.map(async (member) => {
-        let src = portraitCache.get(member.id) ?? null;
-        if (!src && typeof detail.portrait === "function") {
-          try {
-            src = await detail.portrait(member.id);
-          } catch {
-            src = null;
-          }
-          if (src) portraitCache.set(member.id, src);
-        }
-        return { member, src };
-      }),
-    );
+    if (detail.portraitId !== undefined && detail.portraitId !== portraitVersion) {
+      portraitVersion = detail.portraitId;
+      portraitCache.clear();
+    }
+    await loadPortraitBatch(detail.members.map((member) => member.id), detail);
     if (token !== memberRequest) return;
-    memberShots = loaded.map(({ member, src }, index) => {
+    memberShots = detail.members.map((member, index) => {
+      const src = portraitCache.get(member.id) ?? null;
       const image = typeof src === "string" && src.length > 0 ? src : memberPoster(member);
       const hash = Array.from(member.name).reduce((sum, char) => sum + char.charCodeAt(0), 0);
       return {

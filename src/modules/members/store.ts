@@ -1,3 +1,4 @@
+import { loadSiteConfig } from "../config";
 import { normalizeMember, type Member, type MemberDraft } from "./model";
 
 export type StoreStatus = "cloud" | "demo" | "unconfigured";
@@ -18,6 +19,7 @@ export interface MemberStore {
   writable: boolean;
   list(): Promise<Member[]>;
   portrait(id: string): Promise<string | null>;
+  portraits(ids: string[]): Promise<Map<string, string | null>>;
   create(draft: MemberDraft, code: string, guildCode?: string): Promise<void>;
   update(id: string, patch: MemberPatch, code: string): Promise<void>;
   remove(id: string, code: string, phrase: string): Promise<void>;
@@ -78,19 +80,11 @@ async function readError(res: Response): Promise<MemberError> {
 }
 
 async function readConfig(): Promise<SupabaseConfig | null> {
-  try {
-    const response = await fetch(new URL("config.json", document.baseURI).href, { cache: "no-store" });
-    if (!response.ok) return null;
-    const body: unknown = await response.json();
-    if (!body || typeof body !== "object") return null;
-    const record = body as Record<string, unknown>;
-    const url = String(record.supabaseUrl ?? "").trim().replace(/\/+$/, "");
-    const key = String(record.supabaseAnonKey ?? "").trim();
-    if (!/^https:\/\/[^\s]+$/i.test(url) || key.length < 20) return null;
-    return { url, key };
-  } catch {
-    return null;
-  }
+  const config = await loadSiteConfig();
+  const url = config.supabaseUrl;
+  const key = config.supabaseAnonKey;
+  if (!/^https:\/\/[^\s]+$/i.test(url) || key.length < 20) return null;
+  return { url, key };
 }
 
 function demoAllowed(): boolean {
@@ -100,11 +94,10 @@ function demoAllowed(): boolean {
   return local || flagged;
 }
 
-function payloadOf(draft: MemberDraft, withPortrait: boolean): Record<string, unknown> {
+function payloadOf(draft: MemberDraft, withPortrait: boolean, includeSchool = true): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     name: draft.name.trim(),
     role: draft.role,
-    school: draft.school.trim(),
     weapon: draft.school.trim(),
     power: draft.power,
     explore: draft.explore,
@@ -113,17 +106,18 @@ function payloadOf(draft: MemberDraft, withPortrait: boolean): Record<string, un
     joined: draft.joined,
     motto: draft.motto.trim(),
   };
+  if (includeSchool) payload.school = draft.school.trim();
   if (withPortrait && draft.portrait !== undefined) payload.portrait = draft.portrait ?? "";
   return payload;
 }
 
 /** 只送表单真正改动的字段，避免把空值当成新值写回去。 */
-function patchOf(patch: MemberPatch): Record<string, unknown> {
+function patchOf(patch: MemberPatch, includeSchool = true): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   if (patch.name !== undefined) payload.name = patch.name.trim();
   if (patch.role !== undefined) payload.role = patch.role;
   if (patch.school !== undefined) {
-    payload.school = patch.school.trim();
+    if (includeSchool) payload.school = patch.school.trim();
     payload.weapon = patch.school.trim();
   }
   if (patch.power !== undefined) payload.power = patch.power;
@@ -140,9 +134,26 @@ class CloudStore implements MemberStore {
   readonly status = "cloud" as const;
   readonly writable = true;
   #config: SupabaseConfig;
+  #schoolColumn: boolean | null = null;
 
   constructor(config: SupabaseConfig) {
     this.#config = config;
+  }
+
+  /** 所有 REST 请求共用 8 秒超时，避免骨架屏无限转圈。 */
+  async #fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      return await fetch(input, { ...init, signal: controller.signal });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        throw new MemberError("TIMEOUT", "云端 8 秒没有回应，请稍后重试。");
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timer);
+    }
   }
 
   #headers(): HeadersInit {
@@ -155,7 +166,7 @@ class CloudStore implements MemberStore {
 
   async #listAttempt(fields: string): Promise<{ response: Response; rows?: unknown }> {
     const url = this.#config.url + TABLE + "?select=" + fields + "&order=created_at.asc&limit=200";
-    const response = await fetch(url, { headers: this.#headers(), cache: "no-store" });
+    const response = await this.#fetch(url, { headers: this.#headers(), cache: "no-store" });
     if (!response.ok) return { response };
     return { response, rows: await response.json() };
   }
@@ -167,7 +178,10 @@ class CloudStore implements MemberStore {
     if (attempt.rows === undefined) {
       const detail: unknown = await attempt.response.clone().json().catch(() => null);
       const missingWeapon = attempt.response.status === 400 && JSON.stringify(detail).includes("weapon");
-      if (missingWeapon) attempt = await this.#listAttempt(LIST_FIELDS);
+      if (missingWeapon) {
+        attempt = await this.#listAttempt(LIST_FIELDS);
+        if (attempt.rows !== undefined) this.#schoolColumn = true;
+      }
       if (attempt.rows === undefined) throw await readError(attempt.response);
     }
     const rows = attempt.rows;
@@ -178,18 +192,49 @@ class CloudStore implements MemberStore {
   }
 
   async portrait(id: string): Promise<string | null> {
-    const url = this.#config.url + TABLE + "?select=portrait&id=eq." + encodeURIComponent(id) + "&limit=1";
-    const response = await fetch(url, { headers: this.#headers(), cache: "no-store" });
-    if (!response.ok) throw await readError(response);
-    const rows: unknown = await response.json();
-    if (!Array.isArray(rows) || rows.length === 0) return null;
-    const first = rows[0] as Record<string, unknown>;
-    return typeof first.portrait === "string" && first.portrait.length > 0 ? first.portrait : null;
+    const map = await this.portraits([id]);
+    return map.get(id) ?? null;
+  }
+
+  /**
+   * 批量取形象照：PostgREST 的 in.(...) 一次最多 40 个 id。
+   * 相比逐个 portrait()，16 人从 16 条连接降到 1 条；200 人从 200 条降到 5 条。
+   */
+  async portraits(ids: string[]): Promise<Map<string, string | null>> {
+    const unique = Array.from(new Set(ids.filter((id) => typeof id === "string" && id.length > 0)));
+    const out = new Map<string, string | null>();
+    for (let start = 0; start < unique.length; start += 40) {
+      const chunk = unique.slice(start, start + 40);
+      const filter = "id=in.(" + chunk.map((id) => encodeURIComponent(id)).join(",") + ")";
+      const url = this.#config.url + TABLE + "?select=id,portrait&" + filter + "&limit=" + chunk.length;
+      const response = await this.#fetch(url, { headers: this.#headers(), cache: "no-store" });
+      if (!response.ok) throw await readError(response);
+      const rows: unknown = await response.json();
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows) {
+        if (!row || typeof row !== "object") continue;
+        const record = row as Record<string, unknown>;
+        if (typeof record.id !== "string") continue;
+        out.set(record.id, typeof record.portrait === "string" && record.portrait.length > 0 ? record.portrait : null);
+      }
+    }
+    for (const id of unique) if (!out.has(id)) out.set(id, null);
+    return out;
+  }
+
+  async #hasSchoolColumn(): Promise<boolean> {
+    if (this.#schoolColumn !== null) return this.#schoolColumn;
+    const url = this.#config.url + TABLE + "?select=school&limit=1";
+    const response = await this.#fetch(url, { headers: this.#headers(), cache: "no-store" });
+    if (response.ok) { this.#schoolColumn = true; return true; }
+    if (response.status === 400 || response.status === 404) { this.#schoolColumn = false; return false; }
+    throw await readError(response);
   }
 
   async create(draft: MemberDraft, code: string, guildCode?: string): Promise<void> {
+    const includeSchool = await this.#hasSchoolColumn();
     const body = {
-      p_payload: payloadOf(draft, true),
+      p_payload: payloadOf(draft, true, includeSchool),
       p_code: code,
       p_guild_code: guildCode && guildCode.trim() ? guildCode.trim() : null,
     };
@@ -198,7 +243,8 @@ class CloudStore implements MemberStore {
 
   async update(id: string, patch: MemberPatch, code: string): Promise<void> {
     // 只把表单真正带上的字段送上去；portrait 的 undefined 表示保持原图。
-    await this.#rpc("member_update", { p_id: id, p_payload: patchOf(patch), p_code: code });
+    const includeSchool = await this.#hasSchoolColumn();
+    await this.#rpc("member_update", { p_id: id, p_payload: patchOf(patch, includeSchool), p_code: code });
   }
 
   async remove(id: string, code: string, phrase: string): Promise<void> {
@@ -206,7 +252,7 @@ class CloudStore implements MemberStore {
   }
 
   async #rpc(name: string, body: Record<string, unknown>): Promise<void> {
-    const response = await fetch(this.#config.url + RPC + name, {
+    const response = await this.#fetch(this.#config.url + RPC + name, {
       method: "POST",
       headers: { ...this.#headers(), Prefer: "return=minimal" },
       body: JSON.stringify(body),
@@ -337,6 +383,13 @@ class LocalStore implements MemberStore {
     return this.#all().find((record) => record.id === id)?.portrait ?? null;
   }
 
+  async portraits(ids: string[]): Promise<Map<string, string | null>> {
+    const records = this.#all();
+    const out = new Map<string, string | null>();
+    for (const id of new Set(ids)) out.set(id, records.find((record) => record.id === id)?.portrait ?? null);
+    return out;
+  }
+
   async create(draft: MemberDraft, code: string): Promise<void> {
     if (code.length < 6 || code.length > 32) throw new MemberError("BAD_CODE_FORMAT", ERROR_TEXT.BAD_CODE_FORMAT);
     const records = this.#all();
@@ -400,6 +453,7 @@ class UnconfiguredStore implements MemberStore {
     }));
   }
   async portrait(): Promise<string | null> { return null; }
+  async portraits(ids: string[]): Promise<Map<string, string | null>> { return new Map(ids.map((id) => [id, null])); }
   async create(): Promise<void> { throw new MemberError("UNCONFIGURED", "云端名册还没接通。"); }
   async update(): Promise<void> { throw new MemberError("UNCONFIGURED", "云端名册还没接通。"); }
   async remove(): Promise<void> { throw new MemberError("UNCONFIGURED", "云端名册还没接通。"); }

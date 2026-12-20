@@ -1,3 +1,5 @@
+import { loadSiteConfig } from "./config";
+
 const STORAGE_KEY = "ys-sound";
 const VOLUME_KEY = "ys-volume";
 // v 取源文件 SHA-256 前 8 位；换曲时必须同步更新，避免浏览器缓存继续播放旧文件。
@@ -493,16 +495,8 @@ function isAbort(error: unknown): boolean {
 }
 
 async function resolveSrc(): Promise<string> {
-  try {
-    const res = await fetch(new URL("config.json", document.baseURI).href, { cache: "no-store" });
-    if (res.ok) {
-      const json = (await res.json()) as { bgm?: unknown };
-      const url = String(json.bgm ?? "").trim();
-      if (url) return new URL(url, document.baseURI).href;
-    }
-  } catch {
-    // 配置缺失时继续用站内默认曲目。
-  }
+  const config = await loadSiteConfig();
+  if (config.bgm) return new URL(config.bgm, document.baseURI).href;
   return new URL(SRC, document.baseURI).href;
 }
 
