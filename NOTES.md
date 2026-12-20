@@ -23,3 +23,10 @@
 - Vite 7 + TypeScript（原生 DOM，无框架），CSS 现代特性：scroll-driven animations、@property、:has、color-mix、clip-path、容器查询；View Transitions、Web Audio、IntersectionObserver 降级。
 - 字体子集化（思源宋体/霞鹜文楷）保证首屏性能。
 - 图片转为 WebP + 响应式 srcset，关键图 preload。
+
+## 2026-12-20 改版：ak.hypergryph.com 式固定 6 屏 deck
+- 参考 https://ak.hypergryph.com/#index 的首页信息组织：全屏 overflow:hidden + 6 屏纵向切换（#index 首页 / #intel 情报·百业志 / #roster 同袍录 / #world 山门·山不过来 / #media 影集 / #more 入山），顶栏 6 项导航（EN 大字 + 中文小字）+ 听风/动效开关，右侧计数轨（0N // 06 LABEL），底部巨型 ghost 词。
+- 视觉：暗底 #05080b + 青色 #2bb8e8 强调，Oswald（英文大写）+ Noto Serif SC（中文大标）+ 等宽小标签；素材沿用 public/media/ 下燕云十六声占位图，用户后续替换。
+- 源码：src/modules/deck.ts（滚轮/触摸/键盘/锚点切屏 + hash 同步）、accordion.ts（#more 手风琴）、credits.ts（素材与致谢 dialog）、reveal.ts（revealScope 按屏触发）、header.ts（仅菜单/hero ready/glow）、fx/index.ts（setScreen 按屏启停雪 3D 与湖雾）；样式 src/styles/{base,chrome,hero,intel,roster,world,media,more,light,motion}.css，index.css 为导入表；members.css/fx.css/fonts.css 沿用。
+- 字体：scripts/build-fonts.py 增加 Oswald 500/600/700，改 index.html 文案后需重跑。
+- 测试脚本：_qa/ak/v2-shot.mjs（6 屏截图）、_qa/ak/v2-interact.mjs、_qa/ak/v2-final.cjs（交互终验）、_qa/ak/v2-fails.cjs（网络/报错巡检）、_qa/ak/v2-swipe-fx.mjs（移动滑动与动效）。

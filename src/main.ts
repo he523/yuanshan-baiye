@@ -1,12 +1,14 @@
 import { initChrome } from "./modules/header";
-import { initReveal, splitTitles } from "./modules/reveal";
+import { initDeck } from "./modules/deck";
+import { splitTitles } from "./modules/reveal";
 import { initSnow } from "./modules/snow";
 import { ambience } from "./modules/audio";
 import { initTabs } from "./modules/tabs";
 import { initWeekly } from "./modules/weekly";
 import { initRoster } from "./modules/roster";
 import { initGallery } from "./modules/gallery";
-import { initTransit } from "./modules/transit";
+import { initAccordion } from "./modules/accordion";
+import { initCredits } from "./modules/credits";
 import { $, $$ } from "./modules/util";
 import { showToast } from "./modules/toast";
 import {
@@ -18,23 +20,25 @@ import {
 } from "./modules/fx/pref";
 
 splitTitles();
-initReveal();
 initChrome();
-initTransit();
 initTabs();
 initWeekly();
 initRoster();
 initGallery();
+initAccordion();
+initCredits();
 
 const snowCanvas = $<HTMLCanvasElement>("[data-snow]");
 let fxPref: FxPref = readFxPref();
 applyFxPref(fxPref);
 
+let currentScreen = "index";
+
 let stopSnow2D: (() => void) | null = null;
 let snow3dActive = false;
 
 function startSnow2D(): void {
-  if (stopSnow2D || snow3dActive || fxPref === "off" || !snowCanvas) return;
+  if (stopSnow2D || snow3dActive || fxPref === "off" || !snowCanvas || currentScreen !== "index") return;
   stopSnow2D = initSnow(snowCanvas);
 }
 
@@ -47,6 +51,7 @@ type FxController = {
   pause: () => void;
   resume: () => void;
   setCalm: (value: boolean) => void;
+  setScreen: (id: string) => void;
 };
 let fxController: FxController | null = null;
 let booting = false;
@@ -68,6 +73,7 @@ function bootEffects(): void {
     .then(({ initEffects }) => {
       const effects = initEffects({
         calm: isCalm(fxPref),
+        screen: currentScreen,
         onSnow3d: () => {
           snow3dActive = true;
           pauseSnow2D();
@@ -76,6 +82,7 @@ function bootEffects(): void {
       booted = true;
       fxController = effects;
       if (fxPref === "off") effects.pause();
+      else effects.setScreen(currentScreen);
     })
     .catch(() => {
       /* WebGL is optional: the 2D snow and CSS layers stay in place. */
@@ -109,15 +116,30 @@ $$<HTMLButtonElement>("button[data-fx]").forEach((button) => {
     }
     startSnow2D();
     bootEffects();
-    fxController?.resume();
     fxController?.setCalm(isCalm(fxPref));
+    fxController?.resume();
+    fxController?.setScreen(currentScreen);
     if (fxPref === "auto") showToast(isCalm(fxPref) ? "动效跟随系统 · 静缓模式" : "动效跟随系统");
     else showToast(isCalm(fxPref) ? "动效已开启 · 静缓模式" : "动效已开启");
   });
 });
 
-startSnow2D();
+function onScreenChange(id: string): void {
+  currentScreen = id;
+  if (fxPref === "off") {
+    pauseSnow2D();
+    fxController?.pause();
+    return;
+  }
+  if (id === "index") startSnow2D();
+  else pauseSnow2D();
+  fxController?.setScreen(id);
+  if (fxController) fxController.resume();
+}
+
+initDeck({ onChange: onScreenChange });
 syncFxSwitch();
+if (currentScreen === "index") startSnow2D();
 
 function scheduleEffects(): void {
   const begin = () => {
@@ -138,17 +160,18 @@ function scheduleEffects(): void {
 
 scheduleEffects();
 
+/* The war timeline fills in the first time its panel is visible. */
 const clock = $<HTMLElement>("[data-clock]");
 if (clock) {
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
-      if (entry.isIntersecting) {
+      if (entry.isIntersecting && entry.intersectionRatio > 0.35) {
         clock.classList.add("is-run");
         io.disconnect();
         break;
       }
     }
-  }, { threshold: 0.4 });
+  }, { threshold: [0.35, 0.6] });
   io.observe(clock);
 }
 

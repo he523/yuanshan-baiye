@@ -39,12 +39,14 @@ function countUp(el: CountEl): void {
   requestAnimationFrame(tick);
 }
 
-export function initReveal(): void {
-  const items = $$<HTMLElement>("[data-reveal], [data-split]").filter(
-    (el) => !el.closest(".hero"),
-  );
+/** Reveal everything inside one deck screen. Called by the deck whenever a
+    screen becomes active; elements stay revealed afterwards so a screen
+    does not re-animate on every visit. */
+export function revealScope(scope: ParentNode): void {
+  const items = $$<HTMLElement>("[data-reveal], [data-split]", scope);
 
   items.forEach((el) => {
+    if (el.hasAttribute("data-split")) return;
     const parent = el.parentElement;
     if (!parent) return;
     const siblings = Array.from(parent.children).filter(
@@ -54,38 +56,11 @@ export function initReveal(): void {
     if (index > 0) el.style.setProperty("--d", String(Math.min(index, 4)));
   });
 
-  const showAll = (): void => items.forEach((el) => el.classList.add("is-in"));
+  items.forEach((el) => el.classList.add("is-in"));
 
-  if (!("IntersectionObserver" in window)) {
-    showAll();
-  } else {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add("is-in");
-          io.unobserve(entry.target);
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
-    );
-    items.forEach((el) => io.observe(el));
-  }
-
-  const counts = $$<CountEl>("[data-count]");
-  if (!("IntersectionObserver" in window) || prefersReducedMotion()) {
-    counts.forEach((el) => { el.textContent = String(Number(el.dataset.count ?? "0")); });
-    return;
-  }
-  const countIo = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        countUp(entry.target as CountEl);
-        countIo.unobserve(entry.target);
-      }
-    },
-    { threshold: 0.55 },
-  );
-  counts.forEach((el) => countIo.observe(el));
+  $$<CountEl>("[data-count]", scope).forEach((el) => {
+    if (el.dataset.counted === "1") return;
+    el.dataset.counted = "1";
+    countUp(el);
+  });
 }

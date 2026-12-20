@@ -1,14 +1,16 @@
+/* ============================================================
+   远山 · 燕云十六声百业 — stylesheet entry (deck edition)
+   ============================================================ */
 @import "./fonts.css";
 @import "./base.css";
 @import "./chrome.css";
 @import "./hero.css";
-@import "./paper.css";
-@import "./craft.css";
+@import "./intel.css";
 @import "./roster.css";
 @import "./members.css";
-@import "./records.css";
-@import "./gallery.css";
-@import "./join.css";
+@import "./world.css";
+@import "./media.css";
+@import "./more.css";
 @import "./fx.css";
 @import "./motion.css";
-@import "./transit.css";
+@import "./light.css";

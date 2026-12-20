@@ -1,7 +1,26 @@
 /* ============================================================
-   远山 · design tokens & base
+   远山 · design tokens & base (deck edition)
    ============================================================ */
 :root {
+  /* dark stage */
+  --bg: #05080b;
+  --bg-2: #0a1015;
+  --bg-3: #0e161d;
+  --panel: #0b1218;
+
+  --cyan: #2bb8e8;
+  --cyan-2: #7fe0ff;
+  --cyan-deep: #0f7ea6;
+
+  --white: #eef4f6;
+  --white-dim: rgba(238, 244, 246, 0.68);
+  --white-faint: rgba(238, 244, 246, 0.42);
+  --white-ghost: rgba(238, 244, 246, 0.07);
+
+  --line: rgba(255, 255, 255, 0.14);
+  --line-soft: rgba(255, 255, 255, 0.07);
+
+  /* legacy / paper (dialogs & roster forms) */
   --ink-950: #070809;
   --ink-900: #0b0d0e;
   --ink-850: #0e1112;
@@ -34,21 +53,23 @@
 
   --font-cn: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
   --font-en: "Cormorant Garamond", "EB Garamond", "Times New Roman", serif;
+  --font-display: "Oswald", "Arial Narrow", "Impact", "Noto Serif SC", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, "Courier New", monospace;
 
-  --gutter: clamp(20px, 5.2vw, 88px);
-  --max: 1360px;
+  --gutter: clamp(20px, 4.4vw, 72px);
+  --max: 1720px;
   --head: 78px;
 
   --ease: cubic-bezier(0.22, 0.61, 0.24, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.76, 0, 0.24, 1);
 
-  --fs-hero: clamp(6.5rem, 20vw, 15rem);
-  --fs-h2: clamp(2.9rem, 6.6vw, 5.9rem);
-  --fs-h3: clamp(1.25rem, 1.9vw, 1.7rem);
-  --fs-lead: clamp(1.12rem, 1.6vw, 1.42rem);
-  --fs-body: clamp(0.94rem, 1.02vw, 1.04rem);
-  --fs-small: 0.8rem;
-  --fs-micro: 0.68rem;
+  --fs-h2: clamp(2.2rem, 4.2vw, 4.2rem);
+  --fs-h3: clamp(1.2rem, 1.8vw, 1.65rem);
+  --fs-lead: clamp(1rem, 1.35vw, 1.26rem);
+  --fs-body: clamp(0.86rem, 0.96vw, 0.98rem);
+  --fs-small: 0.78rem;
+  --fs-micro: 0.66rem;
 }
 
 *,
@@ -58,26 +79,25 @@
 * { margin: 0; }
 
 html {
-  scrollbar-color: var(--ink-600) var(--ink-900);
-  scrollbar-width: thin;
-  scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--head) + 10px);
+  height: 100%;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  background: var(--bg);
 }
 
 body {
-  min-height: 100vh;
-  background: var(--ink-900);
-  color: var(--paper-100);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--white);
   font-family: var(--font-cn);
   font-size: var(--fs-body);
-  line-height: 1.9;
+  line-height: 1.85;
   font-weight: 400;
   letter-spacing: 0.02em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
   font-kerning: normal;
   font-variant-numeric: lining-nums;
   font-feature-settings: "lnum" 1;
@@ -97,28 +117,38 @@ p { text-wrap: pretty; }
 strong { font-weight: 700; }
 [hidden] { display: none !important; }
 
-::selection { background: var(--cinnabar); color: var(--paper-50); }
+::selection { background: var(--cyan); color: #04141c; }
 
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--ink-900); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #2a3031;
-  border: 2px solid var(--ink-900);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover { background: #3a4242; }
-
-@media (max-width: 760px) {
-  html { scrollbar-width: none; }
-  html::-webkit-scrollbar { width: 0; height: 0; }
-}
-
-html.is-locked { overflow: hidden; }
-html.lightbox-open { overscroll-behavior: none; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.34); }
 
 :focus-visible {
-  outline: 2px solid var(--cinnabar-lit);
-  outline-offset: 4px;
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+.grain {
+  position: fixed;
+  inset: -20%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("../assets/grain.webp");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  animation: grain-shift 1.2s steps(4) infinite;
+}
+@keyframes grain-shift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-2%, 1.4%); }
+  50% { transform: translate(1.6%, -1.2%); }
+  75% { transform: translate(-1%, -1.8%); }
+  100% { transform: translate(0, 0); }
 }
 
 .skip {
@@ -127,8 +157,8 @@ html.lightbox-open { overscroll-behavior: none; }
   left: 12px;
   z-index: 200;
   padding: 10px 18px;
-  background: var(--paper-100);
-  color: var(--ink-900);
+  background: var(--cyan);
+  color: #04141c;
   font-size: 0.85rem;
   letter-spacing: 0.12em;
   transform: translateY(-160%);
@@ -146,69 +176,11 @@ html.lightbox-open { overscroll-behavior: none; }
   border: 0;
 }
 
-.layout {
-  width: 100%;
-  max-width: var(--max);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
-.lead {
-  font-size: var(--fs-lead);
-  line-height: 2.05;
-  letter-spacing: 0.03em;
-  color: inherit;
-}
-
-.prose-p {
-  margin-top: 1.2em;
-  color: var(--ink-soft);
-  line-height: 2.05;
-}
-
+/* small shared helpers */
 .note {
-  margin-top: 22px;
+  margin-top: 10px;
   font-size: var(--fs-micro);
   letter-spacing: 0.08em;
-  color: rgba(241, 233, 218, 0.38);
-  line-height: 1.9;
-}
-
-.chapter--paper .note { color: var(--ink-faint); }
-.muted { color: var(--ink-faint); }
-
-/* film grain over everything */
-.grain {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("../assets/grain.webp");
-  background-size: 160px 160px;
-  contain: strict;
-}
-
-/* scroll progress */
-.progress {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 95;
-  height: 2px;
-  background: rgba(241, 233, 218, 0.06);
-  pointer-events: none;
-}
-.progress i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--cinnabar), var(--gold));
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  will-change: transform;
-}
-
-@property --p {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
+  color: rgba(238, 244, 246, 0.36);
+  line-height: 1.85;
 }

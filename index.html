@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>远山 · 燕云十六声百业｜青山在远，行者将至</title>
 <meta name="description" content="燕云十六声百业「远山」同人站：百业战与周常课表、同袍名册、赛季战录与影集。青山在远，行者将至。" />
-<meta name="theme-color" content="#0b0d0e" />
-<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" content="#05080b" />
+<meta name="color-scheme" content="dark" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="远山 · 燕云十六声百业" />
 <meta property="og:description" content="青山在远，行者将至。一个关于五十人扛树、雪夜点灯的地方。" />
 <meta property="og:image" content="https://he523.github.io/yuanshan-baiye/media/og.jpg" />
-  <meta property="og:url" content="https://he523.github.io/yuanshan-baiye/" />
+<meta property="og:url" content="https://he523.github.io/yuanshan-baiye/" />
 <meta property="og:locale" content="zh_CN" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" href="./media/favicon-32.png" sizes="32x32" />
@@ -31,29 +31,28 @@
 <link rel="stylesheet" href="/src/styles/index.css" />
 <script>document.documentElement.classList.replace("no-js","js")</script>
 <script type="module" src="/src/main.ts"></script>
-<noscript><style>[data-reveal]{opacity:1!important;transform:none!important}[data-hero],.hero__title .ch{opacity:1!important;transform:none!important}</style></noscript>
+<noscript><style>[data-reveal]{opacity:1!important;transform:none!important}[data-split] .ch{opacity:1!important;transform:none!important}</style></noscript>
 </head>
 <body id="top">
 <a class="skip" href="#main">跳到内容</a>
 <div class="grain" aria-hidden="true"></div>
-<div class="progress" aria-hidden="true"><i data-progress></i></div>
 
 <header class="head" data-head>
   <div class="head__inner">
-    <a class="brand" href="#top" aria-label="远山，回到页首">
+    <a class="brand" href="#index" aria-label="远山，回到首页">
       <span class="brand__seal" aria-hidden="true"><span>山</span></span>
       <span class="brand__text">
         <span class="brand__cn">远山</span>
-        <span class="brand__en">YUANSHAN · 百业</span>
+        <span class="brand__en">YUANSHAN</span>
       </span>
     </a>
     <nav class="nav" aria-label="主导航">
-      <a href="#mountgate"><i>壹</i>山门</a>
-      <a href="#craft"><i>贰</i>百业志</a>
-      <a href="#roster"><i>叁</i>同袍录</a>
-      <a href="#records"><i>肆</i>战录</a>
-      <a href="#gallery"><i>伍</i>影集</a>
-      <a href="#join"><i>陆</i>入山</a>
+      <a href="#index" data-nav="index"><b>INDEX</b><span>首页</span></a>
+      <a href="#intel" data-nav="intel"><b>INFORMATION</b><span>情报</span></a>
+      <a href="#roster" data-nav="roster"><b>ROSTER</b><span>同袍</span></a>
+      <a href="#world" data-nav="world"><b>WORLD</b><span>山门</span></a>
+      <a href="#media" data-nav="media"><b>MEDIA</b><span>影集</span></a>
+      <a href="#more" data-nav="more"><b>MORE</b><span>入山</span></a>
     </nav>
     <div class="head__tools">
       <button class="sound" type="button" data-sound aria-pressed="false" aria-label="播放背景音乐 Shenyang" title="播放背景音乐《Shenyang》">
@@ -74,43 +73,22 @@
 <div class="menu" id="menu" data-menu hidden>
   <div class="menu__inner">
     <p class="menu__eyebrow">燕云十六声 · 百业「远山」</p>
-    <nav class="menu__nav" aria-label="移动导航">
-      <a href="#mountgate"><em>壹</em><span>山门</span><i>THE MOUNTAIN</i></a>
-      <a href="#craft"><em>贰</em><span>百业志</span><i>THE CRAFT</i></a>
-      <a href="#roster"><em>叁</em><span>同袍录</span><i>THE ROSTER</i></a>
-      <a href="#records"><em>肆</em><span>战录</span><i>THE LEDGER</i></a>
-      <a href="#gallery"><em>伍</em><span>影集</span><i>THE ALBUM</i></a>
-      <a href="#join"><em>陆</em><span>入山</span><i>JOIN US</i></a>
+    <nav class="menu__nav" aria-label="移动端导航">
+      <a href="#index" data-nav="index"><em>01</em><span>首页</span><i>INDEX</i></a>
+      <a href="#intel" data-nav="intel"><em>02</em><span>情报</span><i>INFORMATION</i></a>
+      <a href="#roster" data-nav="roster"><em>03</em><span>同袍</span><i>ROSTER</i></a>
+      <a href="#world" data-nav="world"><em>04</em><span>山门</span><i>WORLD</i></a>
+      <a href="#media" data-nav="media"><em>05</em><span>影集</span><i>MEDIA</i></a>
+      <a href="#more" data-nav="more"><em>06</em><span>入山</span><i>MORE</i></a>
     </nav>
-    <div class="menu__foot">
-      <p>青山在远，行者将至。</p>
-      <button class="sound sound--menu" type="button" data-sound aria-pressed="false" title="播放背景音乐《Shenyang》">
-        <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="sound__label" data-sound-label>听风 · 开启背景音乐</span>
-      </button>
-      <button class="fxbtn fxbtn--menu" type="button" data-fx aria-pressed="true" aria-label="关闭粒子与湖雾动效">
-        <span class="fxbtn__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="fxbtn__label">动效 · 粒子与湖雾</span>
-      </button>
-    </div>
+    <p class="menu__foot">青山在远，行者将至。</p>
   </div>
 </div>
 
-<nav class="rail" aria-label="章节导航">
-  <ol>
-    <li><a href="#mountgate" data-rail="mountgate"><span>壹</span><em>山门</em></a></li>
-    <li><a href="#craft" data-rail="craft"><span>贰</span><em>百业志</em></a></li>
-    <li><a href="#roster" data-rail="roster"><span>叁</span><em>同袍录</em></a></li>
-    <li><a href="#records" data-rail="records"><span>肆</span><em>战录</em></a></li>
-    <li><a href="#gallery" data-rail="gallery"><span>伍</span><em>影集</em></a></li>
-    <li><a href="#join" data-rail="join"><span>陆</span><em>入山</em></a></li>
-  </ol>
-</nav>
+<main class="deck" id="main" data-deck>
 
-<main id="main">
-
-<section class="hero" id="hero" aria-labelledby="hero-title">
-  <div class="hero__bg">
+<section class="screen screen--index hero is-active" id="index" data-screen data-no="01" data-label="INDEX" data-cn="首页" aria-labelledby="hero-title">
+  <div class="hero__bg" aria-hidden="true">
     <picture>
       <source media="(max-width: 900px)" type="image/webp" srcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" sizes="100vw" />
       <img src="./media/hero-mountains-1440.webp" srcset="./media/hero-mountains-960.webp 960w, ./media/hero-mountains-1440.webp 1440w, ./media/hero-mountains-1920.webp 1920w" sizes="100vw" width="1920" height="1080" alt="" fetchpriority="high" decoding="async" />
@@ -123,185 +101,95 @@
 
   <div class="hero__inner">
     <div class="hero__copy">
-      <p class="eyebrow" data-hero="1"><span class="eyebrow__rule"></span>燕云十六声 · 百业</p>
-      <h1 class="hero__title" id="hero-title" data-hero="2" data-split>远山</h1>
-      <p class="hero__sub" data-hero="3">青山在远，行者将至</p>
-      <p class="hero__desc" data-hero="4">我们不在山巅等风，而在风里结伴。<br />开封的雪、艳湖的雾、百业战里那棵被五十个人扛回来的发财树，<br class="br-lg" />都是远山的年轮。</p>
-      <div class="hero__actions" data-hero="5">
-        <a class="btn btn--solid" href="#mountgate"><span>入山一观</span><i aria-hidden="true">↓</i></a>
-        <a class="btn btn--line" href="#craft"><span>读百业志</span><i aria-hidden="true">→</i></a>
+      <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>燕云十六声 · 百业<em>WHERE WINDS MEET</em></p>
+      <h1 class="hero__title" id="hero-title" data-split>远山</h1>
+      <p class="hero__sub" data-reveal>青山在远，行者将至</p>
+      <p class="hero__desc" data-reveal>我们不在山巅等风，而在风里结伴。开封的雪、艳湖的雾、百业战里那棵被五十个人扛回来的发财树，都是远山的年轮。</p>
+      <div class="hero__actions" data-reveal>
+        <a class="btn btn--solid" href="#more"><span>入山一观</span><i aria-hidden="true">→</i></a>
+        <a class="btn btn--line" href="#intel"><span>读百业志</span><i aria-hidden="true">→</i></a>
       </div>
     </div>
-
-    <aside class="hero__side" data-hero="3" aria-label="站点题图">
-      <figure class="scroll" data-tilt>
-        <span class="scroll__rod scroll__rod--top" aria-hidden="true"></span>
-        <div class="scroll__art">
-          <img src="./media/portrait-720.webp" srcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" sizes="(max-width: 860px) 74vw, 28vw" width="1080" height="1920" alt="雪夜里，持红刃的背影" decoding="async" />
-        </div>
-        <span class="scroll__rod scroll__rod--bottom" aria-hidden="true"></span>
-        <figcaption><span>雪夜 · 持刀人</span><i>开封城外</i></figcaption>
-        <span class="scroll__seal" aria-hidden="true">远山</span>
-      </figure>
-    </aside>
+    <figure class="hero__figure" aria-hidden="true">
+      <img src="./media/portrait-720.webp" srcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" sizes="(max-width: 900px) 70vw, 30vw" width="1080" height="1920" alt="" decoding="async" />
+    </figure>
   </div>
 
-  <div class="hero__foot">
+  <div class="hero__foot" data-reveal>
     <ul class="hero__meta">
-      <li><span>社众</span><b data-count="68">68</b></li>
+      <li><span>社众</span><b data-count="68">68</b><i>人</i></li>
       <li><span>百业等级</span><b>柒</b></li>
       <li><span>驻地</span><b>开封 · 艳湖</b></li>
       <li><span>赛季</span><b>长鸣</b></li>
     </ul>
-    <a class="hero__cue" href="#mountgate" aria-label="下卷：山门"><span>下卷</span><i aria-hidden="true"></i></a>
+    <p class="hero__legal">© 2026 YUANSHAN · 燕云十六声百业同人站 · <button type="button" data-credits-open>关于本站</button></p>
   </div>
+
+  <div class="screen__ghost" aria-hidden="true">YUANSHAN</div>
 </section>
 
-<section class="chapter chapter--paper" id="mountgate" data-chapter>
-  <div class="ridge" aria-hidden="true">
-    <svg viewBox="0 0 1440 320" preserveAspectRatio="none" focusable="false"><path d="M0 250 C 140 210 210 160 320 172 C 430 184 470 120 560 120 C 650 120 690 196 780 200 C 880 205 920 108 1010 112 C 1100 116 1150 190 1240 196 C 1320 202 1390 180 1440 168" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M0 290 C 160 268 240 228 360 236 C 480 244 520 196 620 198 C 720 200 760 258 860 260 C 960 262 1000 186 1100 190 C 1200 194 1260 250 1360 254 C 1400 256 1420 250 1440 246" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+<section class="screen screen--intel" id="intel" data-screen data-no="02" data-label="INFORMATION" data-cn="情报" aria-labelledby="intel-title">
+  <div class="intel__art" aria-hidden="true">
+    <img src="./media/rain-1440.webp" srcset="./media/rain-960.webp 960w, ./media/rain-1440.webp 1440w, ./media/rain-1920.webp 1920w" sizes="40vw" width="1920" height="1080" alt="" loading="lazy" decoding="async" />
+    <span class="intel__art-veil"></span>
+    <p class="intel__art-cap"><i>FIG. 02</i>雨夜 · 对决</p>
   </div>
-  <div class="layout">
-    <header class="chapter__head">
-      <p class="chapter__idx">卷一<span>CHAPTER I</span></p>
-      <h2 class="chapter__title" data-split>山不过来</h2>
-      <p class="chapter__en">THE MOUNTAIN DOES NOT COME</p>
-      <p class="chapter__side">青山在远 · 行者将至</p>
+  <div class="intel__inner">
+    <header class="screen__head intel__head">
+      <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>百业志<em>FIELD MANUAL</em></p>
+      <div class="screen__title-row">
+        <h2 class="screen__title" id="intel-title" data-split>百业有战</h2>
+        <p class="screen__en" data-reveal>THE CRAFT OF YUANSHAN</p>
+      </div>
+      <p class="screen__side" data-reveal>三页手记 · 战、课、树</p>
     </header>
 
-    <div class="chapter__body">
-      <p class="lead" data-reveal>远山不是一个地标，是一群愿意为彼此多走一程的人。</p>
-      <div class="prose">
-        <p data-reveal>我们起于开封城外的一次夜行。七八个人，在雪地里靠刀光辨认彼此；后来人多了，就把驻地安在艳湖边上，取「青山在远」之意，落名<strong>远山</strong>。</p>
-        <p data-reveal>百业有百业的样子：有人爱在百业战里扛树，有人守着一炉药，有人整夜在侠境里找路。远山不催人，只留一盏灯。</p>
-      </div>
-      <blockquote class="pullquote" data-reveal>
-        <p>山不过来，<br />我们就往山里去。</p>
-        <cite>—— 远山 · 社训</cite>
-      </blockquote>
-      <dl class="facts" data-reveal>
-        <div><dt>成立</dt><dd>2024 <i>·</i> 冬</dd></div>
-        <div><dt>驻地</dt><dd>开封 <i>·</i> 艳湖</dd></div>
-        <div><dt>社众</dt><dd><b data-count="68">68</b> 人</dd></div>
-        <div><dt>等级</dt><dd>柒 级</dd></div>
-      </dl>
-    </div>
-
-    <figure class="chapter__figure" data-reveal>
-      <div class="frame" data-parallax="0.08">
-        <img src="./media/temple-800.webp" srcset="./media/temple-800.webp 800w, ./media/temple-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 40vw" width="1200" height="900" alt="云雾中的山寺与长廊" loading="lazy" decoding="async" />
-      </div>
-      <figcaption><span>云海山寺</span><i>驻地向西三十里</i></figcaption>
-    </figure>
-  </div>
-
-  <div class="pact">
-    <div class="layout">
-      <p class="pact__label"><span>三约</span><i>THREE PROMISES</i></p>
-      <ol class="pact__list">
-        <li data-reveal>
-          <h3>同行</h3>
-          <p>不弃新手，不笑手残。你走得慢，我们就走慢一点。</p>
-        </li>
-        <li data-reveal>
-          <h3>守诺</h3>
-          <p>约好的侠境不鸽，答应的药一定煎。迟到说一声，比什么都强。</p>
-        </li>
-        <li data-reveal>
-          <h3>不问</h3>
-          <p>不问来处，不问战力，不问现实里的你是谁。入山即是同袍。</p>
-        </li>
-      </ol>
-      <span class="pact__seal" aria-hidden="true">远山</span>
-    </div>
-  </div>
-</section>
-
-
-<section class="chapter chapter--ink chapter--craft" id="craft" data-chapter>
-  <div class="craft__bg" aria-hidden="true">
-    <img src="./media/rain-1440.webp" srcset="./media/rain-960.webp 960w, ./media/rain-1440.webp 1440w, ./media/rain-1920.webp 1920w" sizes="100vw" width="1920" height="1080" alt="" loading="lazy" decoding="async" />
-  </div>
-  <div class="layout">
-    <header class="chapter__head chapter__head--ink">
-      <p class="chapter__idx">卷二<span>CHAPTER II</span></p>
-      <h2 class="chapter__title" data-split>百业有战</h2>
-      <p class="chapter__en">THE CRAFT OF A HUNDRED TRADES</p>
-      <p class="chapter__side">五十人 · 一张图 · 一棵树</p>
-    </header>
-
-    <div class="craft__intro" data-reveal>
-      <p class="lead">百业不是聊天框里的名字，是五十个人在同一张地图上，把一件事做成。</p>
-    </div>
-
-    <div class="craft__body" data-tabs>
-      <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="百业玩法">
-        <button class="tab is-on" role="tab" id="tab-war" aria-controls="panel-war" aria-selected="true" data-tab="war">
-          <span class="tab__no">01</span>
-          <span class="tab__cn">战</span>
-          <span class="tab__en">WAR · 百业战</span>
-        </button>
-        <button class="tab" role="tab" id="tab-week" aria-controls="panel-week" aria-selected="false" tabindex="-1" data-tab="week">
-          <span class="tab__no">02</span>
-          <span class="tab__cn">常</span>
-          <span class="tab__en">WEEKLY · 周课</span>
-        </button>
-        <button class="tab" role="tab" id="tab-season" aria-controls="panel-season" aria-selected="false" tabindex="-1" data-tab="season">
-          <span class="tab__no">03</span>
-          <span class="tab__cn">兴</span>
-          <span class="tab__en">SEASON · 发财树</span>
-        </button>
+    <div class="intel__body" data-tabs>
+      <div class="tabs" role="tablist" aria-label="百业志章节" aria-orientation="vertical">
+        <button class="tab is-on" type="button" role="tab" id="tab-war" aria-controls="panel-war" aria-selected="true" data-tab="war"><em>01</em><b>百业战</b><i>WAR</i></button>
+        <button class="tab" type="button" role="tab" id="tab-week" aria-controls="panel-week" aria-selected="false" tabindex="-1" data-tab="week"><em>02</em><b>周课</b><i>WEEKLY</i></button>
+        <button class="tab" type="button" role="tab" id="tab-season" aria-controls="panel-season" aria-selected="false" tabindex="-1" data-tab="season"><em>03</em><b>发财树</b><i>SEASON</i></button>
       </div>
 
-      <div class="panels" data-panels>
-        <div class="panel is-on" role="tabpanel" id="panel-war" aria-labelledby="tab-war" tabindex="0" data-panel="war">
-          <div class="war">
-            <div class="war__top">
-              <p class="war__kicker">50 v 50<i>·</i>33 分钟<i>·</i>每周二 / 四 / 六</p>
-              <h3 class="war__title">把敌方的<span>「发财树」</span><br />运回自己的驻地。</h3>
-            </div>
-
-            <div class="clock" data-clock aria-label="百业战时间轴：0 到 5 分钟布阵，5 到 33 分钟争夺">
-              <div class="clock__bar"><i data-clock-fill></i>
-                <span class="clock__tick" style="--at:15%"><b>05'</b></span>
-                <span class="clock__tick clock__tick--end" style="--at:100%"><b>33'</b></span>
-              </div>
-              <ol class="clock__labels">
-                <li><span>00 — 05</span><em>布阵 · 选位 · 埋第一颗雷</em></li>
-                <li><span>05 — 33</span><em>争夺 · 扛树 · 守人墙</em></li>
-                <li><span>33</span><em>结算 · 距离与人墙</em></li>
-              </ol>
-            </div>
-
-            <div class="verdicts">
-              <article class="verdict" data-reveal>
-                <p class="verdict__no">壹</p>
-                <h4>运树 <i>直接取胜</i></h4>
-                <p>扛起敌方的发财树，一路送回己方驻地。路上会死很多次，但树不能掉。</p>
-              </article>
-              <article class="verdict" data-reveal>
-                <p class="verdict__no">贰</p>
-                <h4>距离 <i>次判</i></h4>
-                <p>没能运回，就比谁把树搬得更远。差一米，也是一整个赛季的差。</p>
-              </article>
-              <article class="verdict" data-reveal>
-                <p class="verdict__no">叁</p>
-                <h4>人墙 <i>再判</i></h4>
-                <p>仍旧打平，就数人墙突破与剩余血量。站到最后的人，替全社赢下这一局。</p>
-              </article>
-            </div>
-
-            <div class="roles">
-              <p class="roles__label">四个位置</p>
-              <ul>
-                <li><b>指挥官</b><span>筑人墙，定推进，喊得比打得多。</span></li>
-                <li><b>诡圣</b><span>布陷阱，断后路，让对面每一步都犹豫。</span></li>
-                <li><b>产业司</b><span>管陷阱产能与物资，后方不能断供。</span></li>
-                <li><b>陷阱小队</b><span>埋与拆。战场上最脏、也最要紧的活。</span></li>
-              </ul>
-            </div>
-            <p class="note">参战门槛：百业 3 级且繁荣度达标。时间以游戏内为准。</p>
+      <div class="panels">
+        <div class="panel" role="tabpanel" id="panel-war" aria-labelledby="tab-war" tabindex="0" data-panel="war">
+          <p class="war__kicker">50 <i>v</i> 50<span>·</span>33 分钟<span>·</span>每周二 / 四 / 六</p>
+          <h3 class="war__title">把敌方的「发财树」<br />运回自己的驻地。</h3>
+          <div class="clock" data-clock>
+            <div class="clock__bar" aria-hidden="true"><i></i></div>
+            <ol class="clock__steps">
+              <li><b>00 — 05</b><span>布阵</span><p>占点、筑墙、布陷阱，先把路铺好。</p></li>
+              <li><b>05 — 33</b><span>争夺</span><p>扛起树就往回跑。五十个人的活，缺一个都嫌沉。</p></li>
+              <li><b>33</b><span>结算</span><p>树到了，就赢了。没到，看下一条。</p></li>
+            </ol>
           </div>
+          <div class="verdicts">
+            <article class="verdict">
+              <p class="verdict__no">壹</p>
+              <h4>运树 <i>直接取胜</i></h4>
+              <p>把敌方驻地的「发财树」扛回自己家。树落地，这局就结束。</p>
+            </article>
+            <article class="verdict">
+              <p class="verdict__no">贰</p>
+              <h4>距离 <i>次判</i></h4>
+              <p>没能运回，就比谁把树搬得更远。差一米，也是一整个赛季的差。</p>
+            </article>
+            <article class="verdict">
+              <p class="verdict__no">叁</p>
+              <h4>人墙 <i>再判</i></h4>
+              <p>仍旧打平，就数人墙突破与剩余血量。站到最后的人，替全社赢下这一局。</p>
+            </article>
+          </div>
+          <div class="roles">
+            <p class="roles__label">四个位置</p>
+            <ul>
+              <li><b>指挥官</b><span>筑人墙，定推进，喊得比打得多。</span></li>
+              <li><b>诡圣</b><span>布陷阱，断后路，让对面每一步都犹豫。</span></li>
+              <li><b>产业司</b><span>管陷阱产能与物资，后方不能断供。</span></li>
+              <li><b>陷阱小队</b><span>埋与拆。战场上最脏、也最要紧的活。</span></li>
+            </ul>
+          </div>
+          <p class="note">参战门槛：百业 3 级且繁荣度达标。时间以游戏内为准。</p>
         </div>
 
         <div class="panel" role="tabpanel" id="panel-week" aria-labelledby="tab-week" tabindex="0" data-panel="week" hidden>
@@ -309,7 +197,7 @@
             <header class="weekly__head">
               <div>
                 <p class="war__kicker">每周课表<i>·</i>十二件事</p>
-                <h3 class="weekly__title">做完，就下山喝酒。</h3>
+                <h3 class="war__title">做完，就下山喝酒。</h3>
               </div>
               <div class="ring" data-ring style="--p:0">
                 <svg viewBox="0 0 84 84" aria-hidden="true">
@@ -346,10 +234,10 @@
             <h3 class="war__title">赛季的繁荣度，<br />最后都会长成一棵树。</h3>
             <p class="season__lead">新赛季里，繁荣不再是面板上的一个数字，而是驻地院中那棵「发财树」。做百业活动、交周课、打百业战，都会化成生长值。</p>
             <ol class="growth">
-              <li data-reveal><span class="growth__stage">幼苗</span><b>0</b><p>刚种下。全社每天来浇一次水，它就往上窜一寸。</p></li>
-              <li data-reveal><span class="growth__stage">抽枝</span><b>25</b><p>开始挂果。参与百业战与侠境，生长值来得最快。</p></li>
-              <li data-reveal><span class="growth__stage">成荫</span><b>60</b><p>树荫能坐人了。驻地停留、派对、同游都会计入。</p></li>
-              <li data-reveal><span class="growth__stage">结果</span><b>100</b><p>树长成，全社共享收成。至于分什么，问管事。</p></li>
+              <li><b>0</b><span class="growth__stage">幼苗</span><p>刚种下。全社每天来浇一次水，它就往上窜一寸。</p></li>
+              <li><b>25</b><span class="growth__stage">抽枝</span><p>开始挂果。参与百业战与侠境，生长值来得最快。</p></li>
+              <li><b>60</b><span class="growth__stage">成荫</span><p>树荫能坐人了。驻地停留、派对、同游都会计入。</p></li>
+              <li><b>100</b><span class="growth__stage">结果</span><p>树长成，全社共享收成。至于分什么，问管事。</p></li>
             </ol>
             <blockquote class="season__quote">树是大家的，荫也是。</blockquote>
             <p class="note">具体数值与奖励以当前赛季游戏内规则为准。</p>
@@ -358,63 +246,328 @@
       </div>
     </div>
   </div>
+  <div class="screen__ghost" aria-hidden="true">INTEL</div>
 </section>
 
-<section class="band band--lake" id="lake" aria-label="湖上引">
-  <div class="band__media" data-parallax="0.14">
-    <img src="./media/lake-1600.webp" srcset="./media/lake-960.webp 960w, ./media/lake-1600.webp 1600w, ./media/lake-2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="雾中的湖面，两个人隔水相望" loading="lazy" decoding="async" />
-  </div>
-  <div class="band__veil" aria-hidden="true"></div>
-  <canvas class="band__ink" data-ink aria-hidden="true"></canvas>
-  <div class="band__quote" data-reveal>
-    <p class="band__idx">湖上引 <i>INTERLUDE</i></p>
-    <p class="band__line">雾里认人，<br />靠的是刀光，也是名字。</p>
-    <cite>摄于 艳湖 · 冬</cite>
-  </div>
-  <p class="band__hint" aria-hidden="true">移动指针 · 搅动湖雾</p>
-</section>
 
-<section class="chapter chapter--paper chapter--roster" id="roster" data-chapter data-roster-root>
-  <div class="layout">
-    <header class="chapter__head">
-      <p class="chapter__idx">卷三<span>CHAPTER III</span></p>
-      <h2 class="chapter__title" data-split>同袍录</h2>
-      <p class="chapter__en">A ROSTER OF COMPANIONS</p>
-      <p class="chapter__side">名册不分高下 · 只记先后</p>
+<section class="screen screen--roster" id="roster" data-screen data-no="03" data-label="ROSTER" data-cn="同袍" aria-labelledby="roster-title" data-roster-root>
+  <div class="roster__bg" aria-hidden="true">
+    <img src="./media/portrait-720.webp" srcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" sizes="46vw" width="1080" height="1920" alt="" loading="lazy" decoding="async" />
+    <span class="roster__bg-veil"></span>
+  </div>
+  <div class="roster__inner">
+    <header class="roster__side">
+      <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>远山 · 同袍录<em>PROFILE</em></p>
+      <div class="screen__title-row">
+        <h2 class="screen__title" id="roster-title" data-split>同袍录</h2>
+        <p class="screen__en" data-reveal>A ROSTER OF COMPANIONS</p>
+      </div>
+      <p class="roster__lead" data-reveal>远山的名册，由同袍自己写。写下兵器、造诣与一句签名；改页要本人密语，除名要用辞行句。人来人往，山门都记着。</p>
+      <p class="roster__side-note" data-reveal><i>名册不分高下</i>只记先后</p>
+      <p class="roster__foot"><span data-roster-mode>名册同步中</span><span>密语只存哈希 · 形象照随页加载</span></p>
     </header>
 
-    <p class="lead roster__lead" data-reveal>远山的名册，由同袍自己写。写下兵器、造诣与一句签名；改页要本人密语，除名要用辞行句。人来人往，山门都记着。</p>
-
-    <div class="roster__top">
-      <div class="roster__headline">
-        <h3 class="roster__title" data-reveal>在册的人</h3>
-        <p class="roster__state" data-roster-state aria-live="polite">正在取册…</p>
+    <div class="roster__main">
+      <div class="roster__top">
+        <div class="roster__headline">
+          <h3 class="roster__title">在册的人</h3>
+          <p class="roster__state" data-roster-state aria-live="polite">正在取册…</p>
+        </div>
+        <div class="roster__actions">
+          <button class="pbtn pbtn--quiet" type="button" data-roster-retry hidden>再取一次</button>
+          <button class="pbtn" type="button" data-roster-add><span>登名入册</span><i aria-hidden="true">＋</i></button>
+        </div>
       </div>
-      <div class="roster__actions">
-        <button class="pbtn pbtn--quiet" type="button" data-roster-retry hidden>再取一次</button>
-        <button class="pbtn" type="button" data-roster-add><span>登名入册</span><i aria-hidden="true">＋</i></button>
+
+      <p class="roster__notice" data-roster-notice role="status" hidden></p>
+
+      <div class="roster__filters" role="group" aria-label="按常玩筛选" data-roster-filters></div>
+
+      <div class="roster__scroll">
+        <ul class="roster" data-roster role="list" aria-label="同袍名册"></ul>
+
+        <div class="roster__empty" data-roster-empty hidden>
+          <span class="roster__empty-mark" data-empty-mark aria-hidden="true">待</span>
+          <h3 data-empty-title>名册还是空的</h3>
+          <p data-empty-text>第一笔由谁写？</p>
+          <button class="pbtn" type="button" data-empty-add>登记第一笔</button>
+        </div>
       </div>
-    </div>
-
-    <p class="roster__notice" data-roster-notice role="status" hidden></p>
-
-    <div class="roster__filters" role="group" aria-label="按常玩筛选" data-roster-filters></div>
-
-    <ul class="roster" data-roster role="list" aria-label="同袍名册"></ul>
-
-    <div class="roster__empty" data-roster-empty hidden>
-      <span class="roster__empty-mark" data-empty-mark aria-hidden="true">待</span>
-      <h3 data-empty-title>名册还是空的</h3>
-      <p data-empty-text>第一笔由谁写？</p>
-      <button class="pbtn" type="button" data-empty-add>登记第一笔</button>
-    </div>
-
-    <div class="roster__foot">
-      <span data-roster-mode>名册同步中</span>
-      <span>密语只存哈希 · 形象照随页加载</span>
     </div>
   </div>
+  <div class="screen__ghost" aria-hidden="true">ROSTER</div>
 </section>
+
+<section class="screen screen--world band band--lake" id="world" data-screen data-no="04" data-label="WORLD" data-cn="山门" aria-labelledby="world-title">
+  <div class="world__media band__media" data-parallax="0.14">
+    <img src="./media/lake-1600.webp" srcset="./media/lake-960.webp 960w, ./media/lake-1600.webp 1600w, ./media/lake-2000.webp 2000w" sizes="100vw" width="2000" height="1125" alt="雾中的湖面，两个人隔水相望" loading="lazy" decoding="async" />
+  </div>
+  <div class="band__veil world__veil" aria-hidden="true"></div>
+  <canvas class="band__ink world__ink" data-ink aria-hidden="true"></canvas>
+
+  <div class="world__inner">
+    <div class="world__copy">
+      <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>卷一 · 山不过来<em>THE MOUNTAIN DOES NOT COME</em></p>
+      <div class="screen__title-row">
+        <h2 class="screen__title" id="world-title" data-split>山不过来</h2>
+        <p class="screen__en" data-reveal>ABOUT YUANSHAN</p>
+      </div>
+      <p class="world__lead" data-reveal>远山不是一个地标，是一群愿意为彼此多走一程的人。</p>
+      <div class="world__prose" data-reveal>
+        <p>我们起于开封城外的一次夜行。七八个人，在雪地里靠刀光辨认彼此；后来人多了，就把驻地安在艳湖边上，取「青山在远」之意，落名<strong>远山</strong>。</p>
+        <p>百业有百业的样子：有人爱在百业战里扛树，有人守着一炉药，有人整夜在侠境里找路。远山不催人，只留一盏灯。</p>
+      </div>
+      <dl class="world__facts" data-reveal>
+        <div><dt>成立</dt><dd>2024 <i>·</i> 冬</dd></div>
+        <div><dt>驻地</dt><dd>开封 <i>·</i> 艳湖</dd></div>
+        <div><dt>社众</dt><dd><b data-count="68">68</b> 人</dd></div>
+        <div><dt>等级</dt><dd>柒 级</dd></div>
+      </dl>
+    </div>
+
+    <div class="world__side">
+      <blockquote class="world__quote" data-reveal>
+        <p>山不过来，<br />我们就往山里去。</p>
+        <cite>—— 远山 · 社训</cite>
+      </blockquote>
+      <div class="pact" data-reveal>
+        <p class="pact__label"><span>三约</span><i>THREE PROMISES</i></p>
+        <ol class="pact__list">
+          <li><h3>同行</h3><p>不弃新手，不笑手残。你走得慢，我们就走慢一点。</p></li>
+          <li><h3>守诺</h3><p>约好的侠境不鸽，答应的药一定煎。迟到说一声，比什么都强。</p></li>
+          <li><h3>不问</h3><p>不问来处，不问战力，不问现实里的你是谁。入山即是同袍。</p></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <p class="band__hint" aria-hidden="true">移动指针 · 搅动湖雾</p>
+  <p class="world__credit" aria-hidden="true"><i>摄于</i>艳湖 · 冬 · 雾里认人，靠的是刀光，也是名字。</p>
+  <div class="screen__ghost" aria-hidden="true">WORLD</div>
+</section>
+
+<section class="screen screen--media" id="media" data-screen data-no="05" data-label="MEDIA" data-cn="影集" aria-labelledby="media-title">
+  <div class="media__inner">
+    <header class="media__side">
+      <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>卷五 · 山中有影<em>THE ALBUM</em></p>
+      <div class="screen__title-row">
+        <h2 class="screen__title" id="media-title" data-split>山中有影</h2>
+        <p class="screen__en" data-reveal>ABOUT THE ALBUM</p>
+      </div>
+      <p class="media__lead" data-reveal>没修过。月亮就是那个月亮，雾就是那场雾。</p>
+      <p class="media__count" data-reveal><b>10</b><span>帧 · 皆是路上随手所截</span></p>
+      <p class="media__hint" data-reveal><span aria-hidden="true">↗</span> 点击放大 · 方向键切换 · Esc 关闭</p>
+      <ul class="media__toc" aria-hidden="true">
+        <li><i>01</i>月下浮山</li>
+        <li><i>02</i>云海山寺</li>
+        <li><i>03</i>夜灯</li>
+        <li><i>04</i>城墙落日</li>
+        <li><i>05</i>雨夜</li>
+        <li><i>06</i>金身</li>
+        <li><i>07</i>雪夜 · 持刀人</li>
+        <li><i>08</i>豹与武者</li>
+        <li><i>09</i>青山</li>
+        <li><i>10</i>雾湖</li>
+      </ul>
+    </header>
+
+    <div class="gallery" data-gallery>
+      <figure class="tile tile--wide">
+        <button type="button" class="tile__btn" data-full="./media/gallery-06-1120.webp" data-cap="月下浮山" data-sub="侠境 · 夜" aria-label="放大查看：月下浮山">
+          <img src="./media/gallery-06-560.webp" srcset="./media/gallery-06-560.webp 560w, ./media/gallery-06-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="月色下悬浮的山与赶路的人" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>01</em>月下浮山</span>
+        </button>
+      </figure>
+      <figure class="tile tile--tall">
+        <button type="button" class="tile__btn" data-full="./media/gallery-03-1120.webp" data-cap="云海山寺" data-sub="驻地 · 向西北" aria-label="放大查看：云海山寺">
+          <img src="./media/gallery-03-560.webp" srcset="./media/gallery-03-560.webp 560w, ./media/gallery-03-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="1493" alt="云雾中的山寺建筑群" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>02</em>云海山寺</span>
+        </button>
+      </figure>
+      <figure class="tile">
+        <button type="button" class="tile__btn" data-full="./media/gallery-04-1120.webp" data-cap="夜灯" data-sub="人像 · 夜" aria-label="放大查看：夜灯">
+          <img src="./media/gallery-04-560.webp" srcset="./media/gallery-04-560.webp 560w, ./media/gallery-04-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="灯影里的女子特写" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>03</em>夜灯</span>
+        </button>
+      </figure>
+      <figure class="tile">
+        <button type="button" class="tile__btn" data-full="./media/gallery-01-1120.webp" data-cap="城墙落日" data-sub="开封 · 西" aria-label="放大查看：城墙落日">
+          <img src="./media/gallery-01-560.webp" srcset="./media/gallery-01-560.webp 560w, ./media/gallery-01-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="夕阳照在城墙上，人影被拉长" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>04</em>城墙落日</span>
+        </button>
+      </figure>
+      <figure class="tile tile--wide">
+        <button type="button" class="tile__btn" data-full="./media/gallery-09-1120.webp" data-cap="雨夜" data-sub="对决 · 雨" aria-label="放大查看：雨夜对决">
+          <img src="./media/gallery-09-560.webp" srcset="./media/gallery-09-560.webp 560w, ./media/gallery-09-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="雨夜里两名武者拔刀相向" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>05</em>雨夜</span>
+        </button>
+      </figure>
+      <figure class="tile">
+        <button type="button" class="tile__btn" data-full="./media/gallery-02-1120.webp" data-cap="金身" data-sub="破军 · 首领" aria-label="放大查看：金身首领">
+          <img src="./media/gallery-02-560.webp" srcset="./media/gallery-02-560.webp 560w, ./media/gallery-02-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="金色佛身前挥刀的武者" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>06</em>金身</span>
+        </button>
+      </figure>
+      <figure class="tile tile--portrait">
+        <button type="button" class="tile__btn" data-full="./media/portrait-1080.webp" data-cap="雪夜 · 持刀人" data-sub="题图 · 冬" aria-label="放大查看：雪夜持刀人">
+          <img src="./media/portrait-720.webp" srcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" sizes="(max-width: 760px) 46vw, 30vw" width="1080" height="1920" alt="雪夜里持红刃的背影" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>07</em>雪夜 · 持刀人</span>
+        </button>
+      </figure>
+      <figure class="tile">
+        <button type="button" class="tile__btn" data-full="./media/gallery-07-1120.webp" data-cap="豹与武者" data-sub="野猎" aria-label="放大查看：豹与武者">
+          <img src="./media/gallery-07-560.webp" srcset="./media/gallery-07-560.webp 560w, ./media/gallery-07-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="河滩上武者与猎豹并肩" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>08</em>豹与武者</span>
+        </button>
+      </figure>
+      <figure class="tile tile--tall">
+        <button type="button" class="tile__btn" data-full="./media/gallery-05-1120.webp" data-cap="青山" data-sub="行路" aria-label="放大查看：青山">
+          <img src="./media/gallery-05-560.webp" srcset="./media/gallery-05-560.webp 560w, ./media/gallery-05-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="1493" alt="绿草掩映的山洞入口" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>09</em>青山</span>
+        </button>
+      </figure>
+      <figure class="tile tile--wide">
+        <button type="button" class="tile__btn" data-full="./media/gallery-08-1120.webp" data-cap="雾湖" data-sub="对望 · 晨" aria-label="放大查看：雾湖对望">
+          <img src="./media/gallery-08-560.webp" srcset="./media/gallery-08-560.webp 560w, ./media/gallery-08-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="晨雾的湖面上两人隔水相望" loading="lazy" decoding="async" />
+          <span class="tile__cap"><em>10</em>雾湖</span>
+        </button>
+      </figure>
+    </div>
+  </div>
+  <div class="screen__ghost" aria-hidden="true">MEDIA</div>
+</section>
+
+<section class="screen screen--more" id="more" data-screen data-no="06" data-label="MORE" data-cn="入山" aria-labelledby="more-title">
+  <div class="more__inner">
+    <header class="more__head">
+      <div>
+        <p class="kicker" data-reveal><span class="kicker__bar" aria-hidden="true"></span>尾声 · 风雪同途<em>ENTER THE MOUNTAIN</em></p>
+        <div class="screen__title-row">
+          <h2 class="screen__title" id="more-title" data-split>入山</h2>
+          <p class="screen__en" data-reveal>MORE ABOUT YUANSHAN</p>
+        </div>
+      </div>
+      <p class="more__lead" data-reveal>山门不设锁，只留一盏灯。<br />往下看，挑一条你愿意走的路。</p>
+    </header>
+
+    <div class="cards" data-accordion>
+      <article class="card is-open">
+        <div class="card__bg" aria-hidden="true">
+          <img src="./media/gallery-03-1120.webp" width="1120" height="1493" alt="" loading="lazy" decoding="async" />
+          <span class="card__veil"></span>
+        </div>
+        <button class="card__btn" type="button" aria-expanded="true" aria-controls="card-body-1">
+          <span class="card__no" aria-hidden="true">01</span>
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 27V13L16 5l11 8v14" /><path d="M12 27v-8h8v8" /></svg>
+          </span>
+          <span class="card__titles">
+            <span class="card__cn">入山指南</span>
+            <span class="card__en">JOINING THE GUILD</span>
+          </span>
+          <span class="card__more" aria-hidden="true"><i>VIEW MORE</i><b>＋</b></span>
+        </button>
+        <div class="card__body" id="card-body-1">
+          <ol class="steps">
+            <li><b>壹</b><p>在游戏内搜索百业「远山」，或让社主、执事递一封引荐。</p></li>
+            <li><b>贰</b><p>到<a href="#roster" data-nav="roster">同袍录</a>点「登名入册」，写下角色名、兵器与一句签名。</p></li>
+            <li><b>叁</b><p>记住自己的密语——改页、除名都靠它。密语只存哈希，丢了只能请执事重置。</p></li>
+            <li><b>肆</b><p>入社后不必报战力、不必天天在线。先来艳湖边上打个招呼。</p></li>
+          </ol>
+          <a class="linkbtn" href="#roster" data-nav="roster"><span>去登名</span><i aria-hidden="true">→</i></a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__bg" aria-hidden="true">
+          <img src="./media/rain-960.webp" width="960" height="540" alt="" loading="lazy" decoding="async" />
+          <span class="card__veil"></span>
+        </div>
+        <button class="card__btn" type="button" aria-expanded="false" aria-controls="card-body-2">
+          <span class="card__no" aria-hidden="true">02</span>
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="24" height="22" rx="2" /><path d="M4 12h24M10 4v4M22 4v4M10 18h4M18 18h4M10 23h4" /></svg>
+          </span>
+          <span class="card__titles">
+            <span class="card__cn">一旬课表</span>
+            <span class="card__en">A WEEK IN YUANSHAN</span>
+          </span>
+          <span class="card__more" aria-hidden="true"><i>VIEW MORE</i><b>＋</b></span>
+        </button>
+        <div class="card__body" id="card-body-2">
+          <ul class="timetable">
+            <li><b>周一</b><span>百业战集结 · 20:30 艳湖码头</span></li>
+            <li><b>周三</b><span>侠境开荒 · 缺人就在群里喊一声</span></li>
+            <li><b>周五</b><span>闲趣茶会 · 钓鱼、拍照、发呆</span></li>
+            <li><b>周末</b><span>货运跑商 · 自由组队，不点名</span></li>
+          </ul>
+          <p class="card__note">课表只是借口。人到了，打什么都行。</p>
+          <a class="linkbtn" href="#intel" data-nav="intel"><span>看完整课表</span><i aria-hidden="true">→</i></a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__bg" aria-hidden="true">
+          <img src="./media/gallery-05-1120.webp" width="1120" height="1493" alt="" loading="lazy" decoding="async" />
+          <span class="card__veil"></span>
+        </div>
+        <button class="card__btn" type="button" aria-expanded="false" aria-controls="card-body-3">
+          <span class="card__no" aria-hidden="true">03</span>
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 4v24M8 9h16M6 16h20M9 23h14" /></svg>
+          </span>
+          <span class="card__titles">
+            <span class="card__cn">山门四律</span>
+            <span class="card__en">FOUR RULES OF THE GATE</span>
+          </span>
+          <span class="card__more" aria-hidden="true"><i>VIEW MORE</i><b>＋</b></span>
+        </button>
+        <div class="card__body" id="card-body-3">
+          <ul class="rules">
+            <li><b>不弃</b><p>不弃新手，不笑手残。走得慢，就一起慢。</p></li>
+            <li><b>不鸽</b><p>约好的事，去不了要提前说。说一声，比什么都强。</p></li>
+            <li><b>不骂</b><p>输了复盘，不翻旧账。刀可以快，话不必狠。</p></li>
+            <li><b>不借</b><p>账号与密语不外借，也不替人担保。山门只认本人。</p></li>
+          </ul>
+          <p class="card__note">四律之外，只有一句：山不过来，我们就往山里去。</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card__bg" aria-hidden="true">
+          <img src="./media/duo-1400.webp" width="1400" height="788" alt="" loading="lazy" decoding="async" />
+          <span class="card__veil"></span>
+        </div>
+        <button class="card__btn" type="button" aria-expanded="false" aria-controls="card-body-4">
+          <span class="card__no" aria-hidden="true">04</span>
+          <span class="card__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 26l9-14 6 8 4-6 5 12z" /><circle cx="23" cy="7" r="3" /></svg>
+          </span>
+          <span class="card__titles">
+            <span class="card__cn">风雪同途</span>
+            <span class="card__en">TOGETHER THROUGH THE SNOW</span>
+          </span>
+          <span class="card__more" aria-hidden="true"><i>VIEW MORE</i><b>＋</b></span>
+        </button>
+        <div class="card__body" id="card-body-4">
+          <p class="card__verse">青山在远，行者将至。<br />雪落下来的时候，<br />我们往同一个方向走。</p>
+          <div class="card__cta">
+            <a class="btn btn--solid" href="#roster" data-nav="roster"><span>登名入册</span><i aria-hidden="true">→</i></a>
+            <a class="btn btn--line" href="#index" data-nav="index"><span>回到首页</span><i aria-hidden="true">↑</i></a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <footer class="more__foot">
+      <span>© 2026 YUANSHAN · 燕云十六声百业同人站</span>
+      <button class="linkbtn" type="button" data-credits-open>素材与致谢</button>
+    </footer>
+  </div>
+  <div class="screen__ghost" aria-hidden="true">MORE</div>
+</section>
+
+</main>
 
 <dialog class="mdialog" data-member-dialog aria-labelledby="member-name">
   <button class="mdialog__close" type="button" data-member-close aria-label="合上名册">×</button>
@@ -582,292 +735,22 @@
   <option value="舞绫鼓"></option>
 </datalist>
 
-
-
-<section class="chapter chapter--ink chapter--records" id="records" data-chapter>
-  <div class="layout">
-    <header class="chapter__head chapter__head--ink">
-      <p class="chapter__idx">卷四<span>CHAPTER IV</span></p>
-      <h2 class="chapter__title" data-split>战功簿</h2>
-      <p class="chapter__en">A LEDGER OF WINTERS</p>
-      <p class="chapter__side">胜败都记 · 只记真的</p>
-    </header>
-
-    <div class="records__intro" data-reveal>
-      <p class="lead">不挑好看的写。输掉的局、灭团的夜、临时凑出来的二十三个人，都在这本簿子里。</p>
-      <p class="records__since">SINCE 2024 · 冬</p>
-    </div>
-
-    <div class="tally" data-reveal>
-      <div class="tally__item tally__item--wide">
-        <p class="tally__label">百业战 <i>WAR RECORD</i></p>
-        <p class="tally__num"><b data-count="42">42</b><span>—</span><b data-count="18">18</b></p>
-        <p class="tally__note">胜 · 负</p>
-      </div>
-      <div class="tally__item">
-        <p class="tally__label">最高排名 <i>PEAK</i></p>
-        <p class="tally__num"><span class="tally__hash">#</span><b data-count="12">12</b></p>
-        <p class="tally__note">全服 · 第 5 赛季</p>
-      </div>
-      <div class="tally__item">
-        <p class="tally__label">侠境全通 <i>CLEARS</i></p>
-        <p class="tally__num"><b data-count="4">4</b><span class="tally__unit">期</span></p>
-        <p class="tally__note">最长一夜 4 小时</p>
-      </div>
-      <div class="tally__item">
-        <p class="tally__label">运树成功 <i>TREES</i></p>
-        <p class="tally__num"><b data-count="9">9</b><span class="tally__unit">次</span></p>
-        <p class="tally__note">最近一次 剩 18 米</p>
-      </div>
-    </div>
-
-    <ol class="ledger">
-      <li class="ledger__item" data-reveal>
-        <div class="ledger__when"><b>2026</b><i>大雪</i></div>
-        <span class="ledger__mark" aria-hidden="true">战</span>
-        <div class="ledger__body">
-          <h3>十八米</h3>
-          <p>赛季最后一战，树在离城门十八米的地方被截下。秦照的人墙撑了四十秒，沈砚扛着树从侧坡绕了过去。结算时语音里没人喊，只有很重的呼吸声。</p>
-          <p class="ledger__by">—— 指挥 · 秦照</p>
-        </div>
-      </li>
-      <li class="ledger__item" data-reveal>
-        <div class="ledger__when"><b>2025</b><i>霜降</i></div>
-        <span class="ledger__mark" aria-hidden="true">境</span>
-        <div class="ledger__body">
-          <h3>四小时，二十三个人</h3>
-          <p>远山第一次全通百业侠境。灭了七次，最后一次开打前没人说话。白露说，那晚的药炉一直没熄。</p>
-          <p class="ledger__by">—— 医师 · 白露</p>
-        </div>
-      </li>
-      <li class="ledger__item" data-reveal>
-        <div class="ledger__when"><b>2025</b><i>立夏</i></div>
-        <span class="ledger__mark" aria-hidden="true">聚</span>
-        <div class="ledger__body">
-          <h3>满编</h3>
-          <p>从三十二人到六十人，第一次凑齐五十人打满全场。那天输了，但没人提前退。顾长风在群里发了一句：以后都这样。</p>
-          <p class="ledger__by">—— 副社主 · 顾长风</p>
-        </div>
-      </li>
-      <li class="ledger__item" data-reveal>
-        <div class="ledger__when"><b>2024</b><i>冬至</i></div>
-        <span class="ledger__mark" aria-hidden="true">始</span>
-        <div class="ledger__body">
-          <h3>点灯</h3>
-          <p>七个人在艳湖边点了一堆火，说以后这儿就叫远山。火没烧多久，雪倒是一直下。</p>
-          <p class="ledger__by">—— 社主 · 沈砚</p>
-        </div>
-      </li>
-    </ol>
-    <p class="ledger__foot" data-reveal>战功簿还在写。下一笔，等你来落。</p>
+<dialog class="credits" data-credits aria-labelledby="credits-title">
+  <button class="credits__close" type="button" data-credits-close aria-label="关闭">×</button>
+  <div class="credits__sheet">
+    <p class="kicker"><span class="kicker__bar" aria-hidden="true"></span>远山 · 尾声<em>CREDITS</em></p>
+    <h2 class="credits__title" id="credits-title">素材与致谢</h2>
+    <p class="credits__lead">这是一个玩家自制的《燕云十六声》百业同人站，与网易及《燕云十六声》官方无关。站内出现的游戏画面版权归原权利人所有，仅作同人展示；若权利人要求，将立即撤下。</p>
+    <dl class="credits__list">
+      <div><dt>游戏画面</dt><dd>《燕云十六声》游戏内截图 · 版权归网易所有</dd></div>
+      <div><dt>背景音乐</dt><dd>《Shenyang》— Kevin MacLeod（incompetech.com）· CC BY 3.0</dd></div>
+      <div><dt>字体</dt><dd>Noto Serif SC、Cormorant Garamond、Oswald · SIL Open Font License 1.1</dd></div>
+      <div><dt>视觉形式</dt><dd>版式参考 <a href="https://ak.hypergryph.com/" target="_blank" rel="noopener noreferrer">ak.hypergryph.com</a> 的首页信息组织方式，仅作学习交流</dd></div>
+      <div><dt>同袍录</dt><dd>名册数据由社内同袍自愿填写 · 密语仅存哈希</dd></div>
+    </dl>
+    <p class="credits__foot">青山在远 · 行者将至</p>
   </div>
-</section>
-
-<section class="chapter chapter--ink chapter--gallery" id="gallery" data-chapter>
-  <div class="layout">
-    <header class="chapter__head chapter__head--ink">
-      <p class="chapter__idx">卷五<span>CHAPTER V</span></p>
-      <h2 class="chapter__title" data-split>山中有影</h2>
-      <p class="chapter__en">THE ALBUM</p>
-      <p class="chapter__side">十帧 · 皆是路上随手所截</p>
-    </header>
-
-    <div class="gallery__top">
-      <p class="lead" data-reveal>没修过。月亮就是那个月亮，雾就是那场雾。</p>
-      <p class="gallery__hint" data-reveal><span aria-hidden="true">↗</span> 点击放大 · 方向键切换 · Esc 关闭</p>
-    </div>
-
-    <div class="gallery" data-gallery>
-      <figure class="tile tile--wide">
-        <button type="button" class="tile__btn" data-full="./media/gallery-06-1120.webp" data-cap="月下浮山" data-sub="侠境 · 夜" aria-label="放大查看：月下浮山">
-          <img src="./media/gallery-06-560.webp" srcset="./media/gallery-06-560.webp 560w, ./media/gallery-06-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="月色下悬浮的山与赶路的人" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>壹</em>月下浮山</span>
-        </button>
-      </figure>
-      <figure class="tile tile--tall">
-        <button type="button" class="tile__btn" data-full="./media/gallery-03-1120.webp" data-cap="云海山寺" data-sub="驻地 · 向西北" aria-label="放大查看：云海山寺">
-          <img src="./media/gallery-03-560.webp" srcset="./media/gallery-03-560.webp 560w, ./media/gallery-03-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="1493" alt="云雾中的山寺建筑群" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>贰</em>云海山寺</span>
-        </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-04-1120.webp" data-cap="夜灯" data-sub="人像 · 夜" aria-label="放大查看：夜灯">
-          <img src="./media/gallery-04-560.webp" srcset="./media/gallery-04-560.webp 560w, ./media/gallery-04-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="灯影里的女子特写" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>叁</em>夜灯</span>
-        </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-01-1120.webp" data-cap="城墙落日" data-sub="开封 · 西" aria-label="放大查看：城墙落日">
-          <img src="./media/gallery-01-560.webp" srcset="./media/gallery-01-560.webp 560w, ./media/gallery-01-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="夕阳照在城墙上，人影被拉长" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>肆</em>城墙落日</span>
-        </button>
-      </figure>
-      <figure class="tile tile--wide">
-        <button type="button" class="tile__btn" data-full="./media/gallery-09-1120.webp" data-cap="雨夜" data-sub="对决 · 雨" aria-label="放大查看：雨夜对决">
-          <img src="./media/gallery-09-560.webp" srcset="./media/gallery-09-560.webp 560w, ./media/gallery-09-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="雨夜的庭院里两人持刃相对" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>伍</em>雨夜</span>
-        </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-02-1120.webp" data-cap="金身" data-sub="破军 · 首领" aria-label="放大查看：金身首领">
-          <img src="./media/gallery-02-560.webp" srcset="./media/gallery-02-560.webp 560w, ./media/gallery-02-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="金色甲胄的首领与武者对峙" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>陆</em>金身</span>
-        </button>
-      </figure>
-      <figure class="tile tile--portrait">
-        <button type="button" class="tile__btn" data-full="./media/portrait-1080.webp" data-cap="雪夜 · 持刀人" data-sub="题图 · 冬" aria-label="放大查看：雪夜持刀人">
-          <img src="./media/portrait-720.webp" width="1080" height="1920" alt="雪地里持红刃的背影" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>柒</em>雪夜 · 持刀人</span>
-        </button>
-      </figure>
-      <figure class="tile">
-        <button type="button" class="tile__btn" data-full="./media/gallery-07-1120.webp" data-cap="豹与武者" data-sub="野猎" aria-label="放大查看：豹与武者">
-          <img src="./media/gallery-07-560.webp" srcset="./media/gallery-07-560.webp 560w, ./media/gallery-07-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="武者在河边与豹对峙" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>捌</em>豹与武者</span>
-        </button>
-      </figure>
-      <figure class="tile tile--tall">
-        <button type="button" class="tile__btn" data-full="./media/gallery-05-1120.webp" data-cap="青山" data-sub="行路" aria-label="放大查看：青山">
-          <img src="./media/gallery-05-560.webp" srcset="./media/gallery-05-560.webp 560w, ./media/gallery-05-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="1493" alt="草地与山丘间的行人" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>玖</em>青山</span>
-        </button>
-      </figure>
-      <figure class="tile tile--wide">
-        <button type="button" class="tile__btn" data-full="./media/gallery-08-1120.webp" data-cap="雾湖" data-sub="对望 · 晨" aria-label="放大查看：雾湖对望">
-          <img src="./media/gallery-08-560.webp" srcset="./media/gallery-08-560.webp 560w, ./media/gallery-08-1120.webp 1120w" sizes="(max-width: 760px) 46vw, 30vw" width="1120" height="630" alt="晨雾中两人隔着湖面相对而立" loading="lazy" decoding="async" />
-          <span class="tile__cap"><em>拾</em>雾湖</span>
-        </button>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<section class="chapter chapter--paper chapter--join" id="join" data-chapter>
-  <div class="layout">
-    <header class="chapter__head">
-      <p class="chapter__idx">卷六<span>CHAPTER VI</span></p>
-      <h2 class="chapter__title" data-split>山门常开</h2>
-      <p class="chapter__en">THE GATE STAYS OPEN</p>
-      <p class="chapter__side">不设门槛 · 只设一盏灯</p>
-    </header>
-
-    <div class="join__grid">
-      <div class="join__intro">
-        <p class="lead" data-reveal>我们招的从来不是战力，是愿意在雪里多等一个人的人。</p>
-        <p class="prose-p" data-reveal>如果你在开封城外看见一个扛着树的队伍，队尾总留着位置——那多半是远山。</p>
-        <button class="copy" type="button" data-copy="远山">
-          <span class="copy__label">百业名</span>
-          <b>远山</b>
-          <span class="copy__hint" data-copy-hint>点击复制</span>
-        </button>
-      </div>
-
-      <ol class="steps">
-        <li data-reveal>
-          <span class="steps__no">01</span>
-          <div>
-            <h3>游戏内搜索「远山」</h3>
-            <p>百业列表搜索，申请加入。每周二、四、六晚在线处理得最快。</p>
-          </div>
-        </li>
-        <li data-reveal>
-          <span class="steps__no">02</span>
-          <div>
-            <h3>说一句来意</h3>
-            <p>一句就好，不必写小作文。说自己常什么时候在线，比报战力有用。</p>
-          </div>
-        </li>
-        <li data-reveal>
-          <span class="steps__no">03</span>
-          <div>
-            <h3>入群，领一盏灯</h3>
-            <p>管事会拉你进群。第一件事不是打卡，是告诉大家你怎么称呼。</p>
-          </div>
-        </li>
-      </ol>
-    </div>
-
-    <div class="join__lower">
-      <div class="timetable" data-reveal>
-        <p class="block__label">一旬课表 <i>WEEKLY RHYTHM</i></p>
-        <table>
-          <caption class="sr-only">远山每周活动时间</caption>
-          <tbody>
-            <tr><th scope="row">周二 / 周四 / 周六</th><td><b>20:00</b> 百业战</td></tr>
-            <tr><th scope="row">周日</th><td><b>21:00</b> 百业侠境</td></tr>
-            <tr><th scope="row">每日</th><td><b>22:00</b> 派对 · 闲聊</td></tr>
-            <tr><th scope="row">周一</th><td><span class="muted">休整 · 钓鱼 · 不上号也行</span></td></tr>
-          </tbody>
-        </table>
-        <p class="note">时间为北京时间，以群公告临时调整为准。</p>
-      </div>
-
-      <div class="rules" data-reveal>
-        <p class="block__label">山门四律 <i>FOUR RULES</i></p>
-        <details>
-          <summary>不鸽<span>约好的事，去不了要提前说。</span></summary>
-          <p>侠境、百业战、约好的双人动作，鸽之前说一声。没人会怪你现实里有事，大家只怪一声不吭。</p>
-        </details>
-        <details>
-          <summary>不争<span>不议对手，不挂人，不引战。</span></summary>
-          <p>输了就复盘，赢了就闭嘴。世界频道的事，不往社里带。</p>
-        </details>
-        <details>
-          <summary>不借<span>不借钱，不借号，不代练。</span></summary>
-          <p>谈钱伤感情，借号伤号。这两样，远山都不碰。</p>
-        </details>
-        <details>
-          <summary>不扰<span>深夜安静，白天随意。</span></summary>
-          <p>凌晨一点后尽量别开麦喊人。想打本，发个文字，愿意来的自然会来。</p>
-        </details>
-      </div>
-    </div>
-  </div>
-
-  <div class="closing">
-    <div class="closing__media" data-parallax="0.1">
-      <img src="./media/duo-1400.webp" srcset="./media/duo-900.webp 900w, ./media/duo-1400.webp 1400w, ./media/duo-1800.webp 1800w" sizes="100vw" width="1800" height="1012" alt="暗色天光下的两个人像" loading="lazy" decoding="async" />
-    </div>
-    <div class="closing__veil" aria-hidden="true"></div>
-    <div class="closing__inner">
-      <p class="closing__eyebrow">燕云十六声 · 百业「远山」</p>
-      <p class="closing__line">风雪同途，<br />山门常开。</p>
-      <button class="btn btn--solid" type="button" data-copy="远山"><span>入山 · 复制百业名</span><i aria-hidden="true">→</i></button>
-    </div>
-  </div>
-</section>
-
-</main>
-
-<footer class="foot">
-  <div class="layout foot__inner">
-    <div class="foot__brand">
-      <p class="foot__seal" aria-hidden="true">山</p>
-      <div>
-        <p class="foot__name">远山</p>
-        <p class="foot__sub">燕云十六声 · 百业</p>
-      </div>
-    </div>
-    <nav class="foot__nav" aria-label="页脚导航">
-      <a href="#mountgate">山门</a>
-      <a href="#craft">百业志</a>
-      <a href="#roster">同袍录</a>
-      <a href="#records">战录</a>
-      <a href="#gallery">影集</a>
-      <a href="#join">入山</a>
-    </nav>
-    <div class="foot__meta">
-      <p>背景音乐：<cite>Shenyang</cite> — <a href="https://incompetech.com/" target="_blank" rel="noopener noreferrer">Kevin MacLeod</a>，<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>。</p>
-      <p>字体：Noto Serif SC、Cormorant Garamond（SIL OFL）。游戏画面版权归网易《燕云十六声》所有。</p>
-      <p>本站为玩家自制同人站，与官方无关；成员与战绩为示意数据，上线前请替换。</p>
-    </div>
-    <div class="foot__bottom">
-      <p>© 2026 远山 · 青山在远，行者将至</p>
-      <p class="foot__tech">Vite · TypeScript · 手写 CSS</p>
-      <a class="foot__top" href="#top">回到卷首 <span aria-hidden="true">↑</span></a>
-    </div>
-  </div>
-</footer>
+</dialog>
 
 <dialog class="light" data-light aria-label="图片查看">
   <div class="light__inner">
@@ -886,23 +769,6 @@
 </dialog>
 
 <div class="toast" data-toast role="status" aria-live="polite"></div>
-
-<div class="tide" data-tide aria-hidden="true">
-  <div class="tide__sheet">
-    <span class="tide__rod" aria-hidden="true"></span>
-    <span class="tide__grain" aria-hidden="true"></span>
-    <span class="tide__ghost" data-tide-ghost aria-hidden="true">山</span>
-    <div class="tide__meta">
-      <p class="tide__idx"><span data-tide-idx>卷一</span><span class="tide__en" data-tide-en>CHAPTER I</span></p>
-      <p class="tide__name" data-tide-name>山门</p>
-      <p class="tide__line" data-tide-line>青山在远 · 行者将至</p>
-      <span class="tide__seal"><img src="./media/seal.png" width="46" height="46" alt="" /></span>
-    </div>
-    <span class="tide__mark" aria-hidden="true">远山 · 百业</span>
-  </div>
-</div>
-
-
 
 </body>
 </html>
