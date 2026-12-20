@@ -1,0 +1,208 @@
+/* ============================================================
+   audio · sound toggle · volume popover · autoplay cue
+   ============================================================ */
+
+.soundbox { position: relative; display: inline-flex; align-items: center; }
+/* 按钮与浮层之间留了 8px，补一块透明桥，鼠标移过去时浮层不会先关掉。 */
+.soundbox::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 8px;
+}
+
+.soundbox__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 3;
+  width: min(224px, calc(100vw - 2 * var(--gutter)));
+  padding: 12px 13px 11px;
+  background: rgba(20, 16, 11, 0.97);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px);
+  transition: opacity 0.24s ease, transform 0.24s var(--ease-out), visibility 0.24s;
+}
+.soundbox:hover .soundbox__panel,
+.soundbox:focus-within .soundbox__panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+.soundbox__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 2.6ch;
+  align-items: center;
+  gap: 9px;
+}
+.soundbox__label {
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  color: var(--white-faint);
+}
+.soundbox__range {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color-scheme: dark;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.soundbox__range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--line);
+}
+.soundbox__range::-webkit-slider-thumb {
+  width: 11px;
+  height: 11px;
+  margin-top: -4.5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cyan-2);
+  box-shadow: 0 0 0 1px rgba(20, 16, 11, 0.9), 0 0 12px rgba(196, 145, 93, 0.45);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.soundbox__range::-moz-range-track { height: 2px; background: var(--line); }
+.soundbox__range::-moz-range-progress { height: 2px; background: var(--cyan); }
+.soundbox__range::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cyan-2);
+}
+.soundbox__range:focus-visible { outline: 1px solid var(--cyan-2); outline-offset: 3px; }
+.soundbox__out {
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--cyan-2);
+  text-align: right;
+}
+.soundbox__hint {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.58rem;
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  color: var(--white-faint);
+}
+.soundbox__hint i { font-style: normal; margin-left: 6px; color: var(--cyan); }
+
+/* ---------- state ---------- */
+.sound.is-muted { color: var(--cyan-2); }
+.sound.is-loading { color: var(--cyan-2); }
+.sound.is-error { color: var(--cinnabar-lit); }
+.sound.is-off { color: var(--white-faint); }
+.sound.is-muted .sound__bars i,
+.sound.is-error .sound__bars i { animation: none; opacity: 0.5; }
+.sound.is-loading .sound__bars i {
+  animation: eq 0.8s ease-in-out infinite alternate;
+  opacity: 0.75;
+}
+.sound.is-loading .sound__bars i:nth-child(2) { animation-delay: 0.12s; }
+.sound.is-loading .sound__bars i:nth-child(3) { animation-delay: 0.24s; }
+.sound.is-loading .sound__bars i:nth-child(4) { animation-delay: 0.36s; }
+
+/* ---------- autoplay cue ---------- */
+.soundcue {
+  position: fixed;
+  left: var(--gutter);
+  bottom: 64px;
+  z-index: 80;
+  display: flex;
+  align-items: stretch;
+  max-width: min(430px, calc(100vw - 2 * var(--gutter)));
+  background: rgba(16, 13, 9, 0.94);
+  border: 1px solid rgba(196, 145, 93, 0.42);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.46);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: soundcue-in 0.5s var(--ease-out) both;
+}
+.soundcue[hidden] { display: none; }
+.soundcue[data-state="error"] { border-color: rgba(196, 97, 74, 0.5); }
+.soundcue[data-state="error"] .soundcue__dot { background: var(--cinnabar-lit); }
+.soundcue__main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--white-dim);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  letter-spacing: 0.07em;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.soundcue__main:hover { color: var(--white); }
+.soundcue__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 0 rgba(196, 145, 93, 0.55);
+  animation: soundcue-pulse 2.2s ease-out infinite;
+}
+.soundcue__text { min-width: 0; }
+.soundcue__close {
+  flex: none;
+  width: 36px;
+  border: 0;
+  border-left: 1px solid var(--line-soft);
+  background: none;
+  color: var(--white-faint);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+.soundcue__close:hover { color: var(--white); background: rgba(255, 246, 232, 0.05); }
+.soundcue__main:focus-visible,
+.soundcue__close:focus-visible { outline: 1px solid var(--cyan-2); outline-offset: -3px; }
+
+@keyframes soundcue-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes soundcue-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(196, 145, 93, 0.5); }
+  70% { box-shadow: 0 0 0 9px rgba(196, 145, 93, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(196, 145, 93, 0); }
+}
+
+@media (max-width: 560px) {
+  .soundcue { left: 12px; right: 12px; bottom: 84px; max-width: none; }
+  .soundcue__main { padding: 10px 11px; font-size: 0.64rem; letter-spacing: 0.05em; }
+  .soundcue__close { width: 32px; }
+  .soundbox__panel { padding: 11px 12px 10px; }
+  .soundbox__row { gap: 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soundcue { animation: none; }
+  .soundcue__dot { animation: none; }
+  .soundbox__panel { transition: none; }
+  .sound.is-loading .sound__bars i { animation: none; }
+}

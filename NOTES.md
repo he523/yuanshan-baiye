@@ -92,3 +92,22 @@
 - 结果（1440×900、全新浏览器配置冷缓存，同一套静态服务 A/B）：1451 KB / 32 请求 → 535 KB / 15 请求（−63.1% / −53%）；旧代码首访还会另拉 1751 KB 背景乐，同口径约 3.2 MB → 535 KB（−83%）。FCP 376 → 348 ms，TBT 峰值 817 → 294 ms。二次访问（字体已缓存）535 KB → 1 KB。
 - 冒烟：正常 + `prefers-reduced-motion: reduce` 各跑一遍，六屏图片 100% 补载、灯箱/手风琴/页内标签正常、console 无错误；三屏截图版式未变。
 - 经验：PowerShell 里通过 `Invoke-Expression` 传 here-string 给 node 会偶发被截断/静默失败，改补丁脚本要回读文件确认，别信 `-replace` 的返回值。
+## 2026-12-20 背景音乐：加载即播、拦截兜底与音量面板
+
+### 改动
+- `src/modules/audio.ts` 重写为 `Playback = idle|starting|playing|muted|blocked|error` 状态机：`load` 后 280ms 试播、3.6s 兜底；先试有声，失败后 `muted=true` 再试；再失败才显示拦截提示。
+- 修掉一个隐蔽冲突：原来把状态写到 `html[data-sound]`，导致 `document.querySelectorAll("[data-sound]")` 把 `<html>` 当成按钮，`syncUI()` 给根元素加 `is-on` / `aria-pressed`，`armGesture` 的 `closest("[data-sound]")` 又让任意手势都被排除。改为 `html[data-sound-state]`，选择器收紧到 `button[data-sound]`。
+- 手势解锁：pointerdown/keydown/touchend 一次即开声；muted 直接取消静音，blocked/error 重新 play。cue 的「启声」和右上角按钮同一入口。
+- 循环 `loop=true` + `ended` 兜底；visibilitychange 暂停/恢复保留进度；pagehide/pageshow 处理 bfcache；MediaSession metadata 用 seal 128 + og 1200×630；音量 0-100 存 `ys-volume`，开关存 `ys-sound`；`public/config.json` 的 `bgm` 仍可覆盖。
+- 音量面板：hover / focus-within 展开；移动端点按钮后 `:focus-within` 保留面板，可拖 range。提示条 `.soundcue` 上移到 desktop bottom 64 / mobile 84，避开 hero 页脚。
+- 去掉了播放成功的 toast（会压住页脚，且按钮文案已变「息声」）。
+- 关闭淡出期间调音量不再取消暂停计时：`pauseTimer` 独立于 `fadeToken`；`applyVolume()` 在 `enabled=false` 时只记录下次播放音量，不打断 700ms 淡出。
+
+### 验证
+- `npm run build` 通过（tsc + vite）。
+- Playwright（Chrome headless，`--autoplay-policy` 三组）：
+  - 强制 `document-user-activation-required`：初始 `blocked` / paused / cue 可见；点击页面后 `playing` / volume 0.42。
+  - 合成首次 `play()` NotAllowedError：回退 `muted` 正在播 + cue「浏览器只允许静音播放」；点 cue 后 `playing` / 0.42。
+  - 允许自动播放：`playing` / 0.419；音量改 27 存 `ys-volume=27`；切 hidden 暂停、visible 恢复；刷新保留 27；关声音存 `ys-sound=off`，刷新后 `off`、不请求音频。
+- 移动端 390×844：cue 不与页脚重叠；点按钮后播放并展开面板；键盘 Tab 可到 range，方向键改音量并落盘。
+- 截图：`_qa/audio/layout-desktop.png`、`_qa/audio/layout-mobile.png`、`_qa/audio/mobile-tap.png`。

@@ -62,7 +62,7 @@
 }
 
 @media print {
-  .head, .menu, .deck-rail, .grain, .skip, .band__hint, .toast { display: none !important; }
+  .head, .menu, .deck-rail, .grain, .skip, .band__hint, .toast, .soundcue { display: none !important; }
   html, body { height: auto; overflow: visible; background: #fff; color: #000; }
   .deck { height: auto; overflow: visible; }
   .screen { position: relative; visibility: visible; opacity: 1; pointer-events: auto; min-height: 100vh; break-after: page; }

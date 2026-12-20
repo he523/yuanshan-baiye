@@ -36,6 +36,13 @@
 <body id="top">
 <a class="skip" href="#main">跳到内容</a>
 <div class="grain" aria-hidden="true"></div>
+<div class="soundcue" data-sound-cue hidden>
+  <button class="soundcue__main" type="button" data-sound-unlock>
+    <span class="soundcue__dot" aria-hidden="true"></span>
+    <span class="soundcue__text" data-sound-cue-text aria-live="polite">浏览器拦下了自动播放 · 点此播放</span>
+  </button>
+  <button class="soundcue__close" type="button" data-sound-cue-close aria-label="关闭提示">×</button>
+</div>
 
 <header class="head" data-head>
   <div class="head__inner">
@@ -55,10 +62,20 @@
       <a href="#more" data-nav="more"><b>MORE</b><span>入山</span></a>
     </nav>
     <div class="head__tools">
-      <button class="sound" type="button" data-sound aria-pressed="false" aria-label="播放背景音乐 Shenyang" title="播放背景音乐《Shenyang》">
-        <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="sound__label" data-sound-label>听风</span>
-      </button>
+      <div class="soundbox" data-soundbox>
+        <button class="sound" type="button" data-sound aria-pressed="false" aria-label="播放背景音乐《不管正派反派，吃个年夜饭先！！》" title="播放背景音乐《不管正派反派，吃个年夜饭先！！》">
+          <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="sound__label" data-sound-label>听风</span>
+        </button>
+        <div class="soundbox__panel" data-sound-panel>
+          <div class="soundbox__row">
+            <label class="soundbox__label" for="bgm-volume">音量</label>
+            <input class="soundbox__range" id="bgm-volume" type="range" min="0" max="100" step="1" value="42" data-volume aria-label="背景音乐音量" />
+            <output class="soundbox__out" data-volume-out for="bgm-volume">42</output>
+          </div>
+          <p class="soundbox__hint">《不管正派反派，吃个年夜饭先！！》<i>小鷹</i></p>
+        </div>
+      </div>
       <button class="fxbtn" type="button" data-fx aria-pressed="true" aria-label="关闭粒子与湖雾动效" title="开启 / 关闭粒子与湖雾">
         <span class="fxbtn__mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="fxbtn__label">动效</span>
@@ -752,7 +769,7 @@
     <p class="credits__lead">这是一个玩家自制的《燕云十六声》百业同人站，与网易及《燕云十六声》官方无关。站内出现的游戏画面版权归原权利人所有，仅作同人展示；若权利人要求，将立即撤下。</p>
     <dl class="credits__list">
       <div><dt>游戏画面</dt><dd>《燕云十六声》游戏内截图 · 版权归网易所有</dd></div>
-      <div><dt>背景音乐</dt><dd>《Shenyang》— Kevin MacLeod（incompetech.com）· CC BY 3.0</dd></div>
+      <div><dt>背景音乐</dt><dd>《不管正派反派，吃个年夜饭先！！》— 小鷹 · 站内本地音频，仅作同人展示，版权归原作者所有</dd></div>
       <div><dt>字体</dt><dd>Noto Serif SC、Cormorant Garamond、Oswald · SIL Open Font License 1.1</dd></div>
       <div><dt>视觉形式</dt><dd>版式参考 <a href="https://ak.hypergryph.com/" target="_blank" rel="noopener noreferrer">ak.hypergryph.com</a> 的首页信息组织方式，仅作学习交流</dd></div>
       <div><dt>同袍录</dt><dd>名册数据由社内同袍自愿填写 · 密语仅存哈希</dd></div>
