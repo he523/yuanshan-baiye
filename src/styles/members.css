@@ -347,6 +347,115 @@ html.dialog-open { overflow: hidden; }
 .picks[aria-invalid="true"] .pick span { border-color: var(--cinnabar); color: var(--cinnabar); }
 .upload[aria-invalid="true"] .upload__preview { border-color: var(--cinnabar); }
 
+.field__error {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  color: var(--cinnabar);
+}
+.field__error[hidden] { display: none; }
+
+/* 十二流：每个流派一枚单字印 + 门色，先在表单里选，再在名册里认。 */
+.schools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 2px;
+}
+.school-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid rgba(30, 27, 22, 0.16);
+  background: rgba(255, 246, 232, 0.16);
+  cursor: pointer;
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+.school-pick:hover { border-color: rgba(30, 27, 22, 0.36); background: rgba(255, 246, 232, 0.32); }
+.school-pick:has(input:checked) {
+  border-color: var(--ink-text);
+  background: rgba(30, 27, 22, 0.055);
+  box-shadow: inset 0 0 0 1px var(--ink-text);
+}
+.school-pick:has(input:focus-visible) { outline: 2px solid var(--cinnabar); outline-offset: 2px; }
+.school-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.school-pick__ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--school-tone, var(--ink-soft));
+  background: rgba(255, 246, 232, 0.42);
+  font-size: 0.76rem;
+  line-height: 1;
+}
+.school-pick__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.28;
+}
+.school-pick__text b {
+  overflow: hidden;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.school-pick__text small {
+  overflow: hidden;
+  font-size: 0.57rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.school-pick--none { opacity: 0.72; }
+.school-pick--none .school-pick__ico { color: var(--ink-faint); }
+
+.school-pick[data-family="mingjin"], .school-ico[data-family="mingjin"] { --school-tone: #a9793f; }
+.school-pick[data-family="lieshi"], .school-ico[data-family="lieshi"] { --school-tone: #9a5845; }
+.school-pick[data-family="qiansi"], .school-ico[data-family="qiansi"] { --school-tone: #5c7d69; }
+.school-pick[data-family="pozhu"], .school-ico[data-family="pozhu"] { --school-tone: #536b7d; }
+
+.school-ico {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0.34em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--school-tone, var(--ink-soft));
+  font-size: 0.82em;
+  font-style: normal;
+  line-height: 1;
+  vertical-align: -0.16em;
+}
+.school-ico--card {
+  width: 19px;
+  height: 19px;
+  margin-right: 5px;
+  font-size: 11px;
+  vertical-align: -4px;
+}
+.member .school-ico { filter: brightness(1.35); }
+.school-ico--detail { width: 22px; height: 22px; font-size: 12px; vertical-align: -4px; }
+
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .pick { position: relative; display: inline-flex; }
 .pick input {
@@ -485,6 +594,7 @@ html.dialog-open { overflow: hidden; }
   .mdialog__stats dd { font-size: 1.55rem; }
   .mform__grid { grid-template-columns: 1fr; gap: 15px; }
   .mdialog__sheet--form { padding: 26px 20px 0; }
+  .schools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mform__actions { position: sticky; bottom: 0; margin-inline: -20px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); background: rgba(251, 246, 236, 0.96); box-shadow: 0 -18px 24px -20px rgba(30, 27, 22, 0.4); backdrop-filter: blur(6px); }
 }
 @media (max-width: 480px) {

@@ -11,6 +11,7 @@ import {
   FILTER_ALL,
   PHRASE,
   PLAYS,
+  SCHOOLS,
   draftProblem,
   joinedLabel,
   type DraftField,
@@ -18,6 +19,7 @@ import {
   type MemberDraft,
   type Play,
   type Role,
+  schoolInfo,
 } from "./members/model";
 import { fileToPortrait } from "./members/image";
 
@@ -70,7 +72,7 @@ export function initRoster(): void {
   const detailPortrait = need<HTMLElement>("[data-member-portrait]", detail);
   const detailName = need<HTMLElement>("[data-member-name]", detail);
   const detailRole = need<HTMLElement>("[data-member-role]", detail);
-  const detailWeapon = need<HTMLElement>("[data-member-weapon]", detail);
+  const detailSchool = need<HTMLElement>("[data-member-school]", detail);
   const detailNo = need<HTMLElement>("[data-member-no]", detail);
   const detailMotto = need<HTMLElement>("[data-member-motto]", detail);
   const detailPower = need<HTMLElement>("[data-member-power]", detail);
@@ -94,7 +96,7 @@ export function initRoster(): void {
   const code2Input = need<HTMLInputElement>('input[name="code2"]', formDialog);
   const nameInput = need<HTMLInputElement>('input[name="name"]', formDialog);
   const roleSelect = need<HTMLSelectElement>('select[name="role"]', formDialog);
-  const weaponInput = need<HTMLInputElement>('input[name="weapon"]', formDialog);
+  const schoolGrid = need<HTMLElement>("[data-school-grid]", formDialog);
   const powerInput = need<HTMLInputElement>('input[name="power"]', formDialog);
   const exploreInput = need<HTMLInputElement>('input[name="explore"]', formDialog);
   const onlineSelect = need<HTMLSelectElement>('select[name="online"]', formDialog);
@@ -168,6 +170,66 @@ export function initRoster(): void {
     return el;
   };
 
+  /* 流派印：每个流派一个字、一个门色；不依赖外部图标文件。 */
+  const schoolBadge = (name: string, extra = ""): HTMLElement => {
+    const info = schoolInfo(name);
+    const badge = document.createElement("span");
+    badge.className = "school-ico" + (extra ? " " + extra : "");
+    badge.dataset.family = info?.family ?? "none";
+    badge.textContent = info?.glyph ?? "未";
+    badge.setAttribute("aria-hidden", "true");
+    return badge;
+  };
+
+  const renderSchoolChoices = (): void => {
+    schoolGrid.replaceChildren();
+    for (const info of SCHOOLS) {
+      const choice = document.createElement("label");
+      choice.className = "school-pick";
+      choice.dataset.family = info.family;
+      choice.title = info.note;
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "school";
+      input.value = info.name;
+      const ico = document.createElement("span");
+      ico.className = "school-pick__ico";
+      ico.dataset.family = info.family;
+      ico.textContent = info.glyph;
+      ico.setAttribute("aria-hidden", "true");
+      const copy = document.createElement("span");
+      copy.className = "school-pick__text";
+      const name = document.createElement("b");
+      name.textContent = info.name;
+      const meta = document.createElement("small");
+      meta.textContent = info.weapons;
+      copy.append(name, meta);
+      choice.append(input, ico, copy);
+      schoolGrid.append(choice);
+    }
+    const none = document.createElement("label");
+    none.className = "school-pick school-pick--none";
+    const noneInput = document.createElement("input");
+    noneInput.type = "radio";
+    noneInput.name = "school";
+    noneInput.value = "";
+    const noneIco = document.createElement("span");
+    noneIco.className = "school-pick__ico";
+    noneIco.textContent = "未";
+    noneIco.setAttribute("aria-hidden", "true");
+    const noneCopy = document.createElement("span");
+    noneCopy.className = "school-pick__text";
+    const noneName = document.createElement("b");
+    noneName.textContent = "暂不填写";
+    const noneMeta = document.createElement("small");
+    noneMeta.textContent = "以后再补";
+    noneCopy.append(noneName, noneMeta);
+    none.append(noneInput, noneIco, noneCopy);
+    schoolGrid.append(none);
+  };
+
+  renderSchoolChoices();
+
   const buildCard = (member: Member, index: number): HTMLLIElement => {
     const item = document.createElement("li");
     item.className = "member";
@@ -190,7 +252,11 @@ export function initRoster(): void {
 
     const role = document.createElement("span");
     role.className = "member__role";
-    role.textContent = member.weapon ? member.role + " · " + member.weapon : member.role;
+    if (member.school) {
+      role.append(schoolBadge(member.school, "school-ico--card"), document.createTextNode(member.role + " · " + member.school));
+    } else {
+      role.textContent = member.role;
+    }
 
     const more = document.createElement("span");
     more.className = "member__more";
@@ -227,7 +293,7 @@ export function initRoster(): void {
     } else {
       emptyMark.textContent = "待";
       emptyTitle.textContent = "名册还是空的";
-      emptyText.textContent = "第一笔由谁写？登名之后，同袍可以在这里改自己的兵器、造诣与签名。";
+      emptyText.textContent = "第一笔由谁写？登名之后，同袍可以在这里改自己的流派、造诣与签名。";
       emptyBtn.hidden = false;
     }
   };
@@ -359,7 +425,12 @@ export function initRoster(): void {
   const fillDetail = (member: Member, index: number): void => {
     detailName.textContent = member.name;
     detailRole.textContent = member.role;
-    detailWeapon.textContent = member.weapon || "兵器未录";
+    detailSchool.replaceChildren();
+    if (member.school) {
+      detailSchool.append(schoolBadge(member.school, "school-ico--detail"), document.createTextNode(member.school));
+    } else {
+      detailSchool.textContent = "流派未录";
+    }
     detailNo.textContent = "NO. " + pad(index + 1);
     detailJoined.textContent = member.joined ? joinedLabel(member.joined) + " 入伙" : "入伙未录";
     detailMotto.textContent = member.motto || "尚未留下签名。";
@@ -411,13 +482,24 @@ export function initRoster(): void {
   /* ---------------- 表单 ---------------- */
 
   const setFormError = (message: string, field?: HTMLElement | null): void => {
-    formError.textContent = message;
-    if (!field) return;
+    formError.hidden = false;
+    if (!field) {
+      formError.textContent = message;
+      return;
+    }
     field.setAttribute("aria-invalid", "true");
+    const inline = field.closest(".field")?.querySelector<HTMLElement>("[data-field-error]");
+    formError.textContent = inline ? "请检查标红的栏位。" : message;
+    if (inline) {
+      inline.textContent = message;
+      inline.hidden = false;
+    }
     const focusable = field.matches("input, select, textarea, button")
       ? field
       : field.querySelector<HTMLElement>("input, select, textarea, button");
-    (focusable ?? field).focus({ preventScroll: false });
+    const target = focusable ?? field;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   /** 把校验结果落到对应那一栏，而不是永远怪角色名。 */
@@ -425,7 +507,7 @@ export function initRoster(): void {
     switch (field) {
       case "name": return nameInput;
       case "role": return roleSelect;
-      case "weapon": return weaponInput;
+      case "school": return schoolGrid;
       case "motto": return mottoInput;
       case "joined": return joinedInput;
       case "playstyle": return picksEl;
@@ -435,7 +517,12 @@ export function initRoster(): void {
 
   const clearFormError = (): void => {
     formError.textContent = "";
+    formError.hidden = true;
     $$<HTMLElement>("[aria-invalid]", formDialog).forEach((el) => el.removeAttribute("aria-invalid"));
+    $$<HTMLElement>("[data-field-error]", formDialog).forEach((el) => {
+      el.textContent = "";
+      el.hidden = true;
+    });
   };
 
   /* 一动手就撤掉红字与提示：红过的栏位不该一直红着。 */
@@ -488,7 +575,9 @@ export function initRoster(): void {
     guildInput.value = "";
     nameInput.value = member?.name ?? "";
     roleSelect.value = member?.role ?? "社众";
-    weaponInput.value = member?.weapon ?? "";
+    $$<HTMLInputElement>('input[name="school"]', form).forEach((input) => {
+      input.checked = input.value === (member?.school ?? "");
+    });
     powerInput.value = member && member.power > 0 ? String(member.power) : "";
     exploreInput.value = member && member.explore > 0 ? String(member.explore) : "";
     onlineSelect.value = member?.online ?? "";
@@ -511,7 +600,7 @@ export function initRoster(): void {
       draft: {
         name: read("name"),
         role: read("role") as Role,
-        weapon: read("weapon"),
+        school: read("school"),
         power: Number.isFinite(power) ? power : 0,
         explore: Number.isFinite(explore) ? explore : 0,
         playstyle: plays,
@@ -534,16 +623,30 @@ export function initRoster(): void {
       setFormError(issue.message, draftFieldEl(issue.field));
       return;
     }
-    if (formMode === "create" && (code.length < 6 || code.length > 32)) {
-      setFormError("密语要 6–32 位，记牢。", codeInput);
-      return;
+    if (formMode === "create") {
+      if (!code) {
+        setFormError("先设置一条 6–32 位密语。", codeInput);
+        return;
+      }
+      if (code.length < 6 || code.length > 32) {
+        setFormError("密语要 6–32 位，记牢。", codeInput);
+        return;
+      }
+      if (!code2) {
+        setFormError("请再输入一次密语，确认没有打错。", code2Input);
+        return;
+      }
+      if (code !== code2) {
+        setFormError("两次密语不一样，请对照后重输。", code2Input);
+        return;
+      }
     }
-    if (formMode === "create" && code !== code2) {
-      setFormError("两次密语不一样。", code2Input);
+    if (formMode === "edit" && !code) {
+      setFormError("输入本人密语才能改页。", codeInput);
       return;
     }
     if (formMode === "edit" && code.length < 6) {
-      setFormError("输入本人密语才能改页。", codeInput);
+      setFormError("本人密语要 6–32 位。", codeInput);
       return;
     }
 

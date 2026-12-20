@@ -47,7 +47,7 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 | 卷一 | `#mountgate` 山门 | 「山不过来」——百业是什么、三条约定的短句、关键数字 |
 | 卷二 | `#craft` 百业志 | 三个页签：百业战（50v50、时间轴、胜负判定、四个战位）、周课（12 项可勾选清单 + 环形进度 + 本地保存）、赛季（发财树养成四阶段） |
 | 间奏 | `#lake` 湖上引 | 雾湖双人对望的整幅引文，指针可搅动墨雾 |
-| 卷三 | `#roster` 同袍录 | 云端同袍名册：成员自己登记、改页、除名，竖排名册按玩法筛选，点开看造诣、兵器、签名与形象照 |
+| 卷三 | `#roster` 同袍录 | 云端同袍名册：成员自己登记、改页、除名，竖排名册按玩法筛选，点开看造诣、武学流派、签名与形象照 |
 | 卷四 | `#records` 战功簿 | 四项总览数字 + 四条战报 |
 | 卷五 | `#gallery` 山中有影 | 10 张瀑布流影集，点击进入原生 `dialog` 灯箱（键盘 ← → / Esc） |
 | 卷六 | `#join` 山门常开 | 入山三步、集结时刻表、四条群规、复制百业名 |
@@ -60,7 +60,7 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
 - **Vite 8 + TypeScript 5.9，无运行时框架**：核心交互由约 22KB 的原生 TS 模块完成，特效再按需加载独立 chunk，没有 React/Vue 运行时开销。
 - **现代 CSS**：CSS 变量与 `@property`、`color-mix()`、`clamp()`、`grid`/`subgrid` 思路、`clip-path`、容器查询、`scroll-behavior`、`writing-mode` 竖排、`text-wrap: pretty`。
 - **字体自托管 + 服务端子集**：Noto Serif SC 只打包页面真正用到的汉字，按 unicode-range 切成 5 个 woff2（合计约 250KB），浏览器只下载命中的分片；Cormorant Garamond 提供拉丁数字与斜体。全部本地加载，不请求 Google Fonts。
-- **图片自适应**：`<picture>` + `srcset`/`sizes`，移动端加载竖构图与更小尺寸；WebP 输出，整站图片约 2.5MB（音乐另计约 1.7MB）。
+- **图片自适应**：`<picture>` + `srcset`/`sizes`，移动端加载竖构图与更小尺寸；WebP 输出，整站图片约 2.5MB（音乐另计约 4.3MB）。
 - **滚动编排**：IntersectionObserver 驱动 `data-reveal` 入场与章节指数；标题按字拆分入场；`requestAnimationFrame` 做轻量视差。
 - **滚轮过卷（宣纸过场）**：站是长文档而不是整屏分页，章节内部保持自由滚动，只在章节边界接管。当下一节距视口顶不足 0.26 屏、且滚轮继续向下累计 44px 时，一张带铜轴的宣纸从下方卷起，30% 处完全遮住视口，同时用 `requestAnimationFrame` 把页面平移到下一节；68% 后纸张揭起，露出已经就位的新章。纸面印有目标章的序号、章名、短句、英文与朱砂印章，背后是一枚巨大的描边「鬼字」，让换页本身成为一次翻卷。滚轮只向前翻，避免整章跳过上一章尾部；导航点击则可双向过场。动效开关关闭时不接管滚轮；系统「减少动态效果」时改为 0.76 秒的淡入淡出，保留仪式感而不做长距离位移。
 - **WebGL2 双特效（零依赖）**：
@@ -69,7 +69,7 @@ npm run preview   # 预览构建产物 http://127.0.0.1:4173
   - 两处特效共享 `src/modules/fx/gl.ts` 的极简 WebGL 工具层，动态 import 独立 chunk；无 WebGL2 时自动移除画布，回落到静态图与 2D 雪。
 - **云端同袍录（Supabase，无自建后端）**：静态页直接用 `fetch` 调 PostgREST 与三个 `security definer` RPC。表只开放 `select` 且公开列不含密语哈希；登记 / 改页 / 除名分别校验字段、本人密语（bcrypt，错误时 `pg_sleep(0.4)`）与辞行句。形象照在浏览器压成 900px WebP data URL（单张≤300KB）再入库；列表不取照片，打开详情才按需拉取。没有配置时自动回落「本地演示 / 只读示例」，不会白屏或报错。
 - **动效开关**：页头「✳ 动效」与移动端菜单「动效 · 粒子与湖雾」在「跟随系统 → 开启 → 关闭」之间循环，状态写入 `localStorage` 的 `ys-fx`。默认「自动」跟随系统：系统开启「减少动态效果」时进入静缓；开启则按完整强度运行（粒子全量、湖雾常速、完整宣纸过卷），关闭后隐藏并暂停渲染循环。因此系统关闭动画时页面不会整片丢失效果，访客点一次即可切到完整版，选择会记住。
-- **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；过卷层 `contain: layout paint` 且仅在播放时可见；特效画布限制 DPR 并随视口暂停，`saveData`/2G 网络直接跳过；背景音乐 `preload="none"`，页面 `load` 后（最多等 3.6s 兜底）才发起请求（128kbps，约 1.7MB）；浏览器允许则自动播放，否则先尝试静音起播，仍被拦截则提示，首次交互开声。
+- **性能取舍**：纸纹颗粒层改为静态 `fixed` 图层并 `contain: strict`；过卷层 `contain: layout paint` 且仅在播放时可见；特效画布限制 DPR 并随视口暂停，`saveData`/2G 网络直接跳过；背景音乐 `preload="none"`，页面 `load` 后（最多等 3.6s 兜底）才发起请求（320kbps，约 4.3MB）；浏览器允许则自动播放，否则先尝试静音起播，仍被拦截则提示，首次交互开声。
 - **可访问性**：跳至主内容链接、`aria-expanded`/`aria-selected`、灯箱焦点回归、`prefers-reduced-motion` 下默认减弱并转为静缓特效（也可显式开启完整动效或一键关闭）、正文对比度按宣纸底校准。
 
 ![宣纸过卷：章节边界处，纸面遮住视口，印着目标章的序号、章名、短句与朱砂印章](docs/turn.jpg)
@@ -115,14 +115,14 @@ yuanshan_web/
 
 名册不再写在 HTML 里，而是 Supabase 里的一张表。完整步骤见 **[docs/DATABASE.md](docs/DATABASE.md)**，简述：
 
-1. 建一个 Supabase Free 项目（新加坡 / 东京），在 SQL Editor 整段执行 `supabase/schema.sql`；
+1. 建一个 Supabase Free 项目（新加坡 / 东京），在 SQL Editor 整段执行 `supabase/schema.sql`；旧库也直接重跑，脚本会自动补 `school` 列并按旧 `weapon` 列回填流派，不要求删表；
 2. 到 Settings → API 复制 **Project URL** 与 **anon public** key；
 3. 填入 `public/config.json`，推送 `main`，等 Pages 自动部署；
 4. 如果 Project URL 打不开，先核对 ref；确认是网络阻断，再按 [cloudflare/README.md](cloudflare/README.md) 部署反代并把 URL 换成 `https://api.你的域名`；
 5. 第一位同袍登记时把职位选为「社主」；
 6. 可选：执行文档里的 SQL 设「百业暗号」，只让知道暗号的人登记。
 
-字段包括角色名、职位（社主 / 副社主 / 执事 / 社众）、主修兵器、武学与探索造诣、常玩标签、常在线、入伙年月、江湖签名、形象照；本人密语为 6–32 位，入库只存 bcrypt。改页与除名都要验密语，除名还必须逐字输入「江湖路远，有缘再见」。
+字段包括角色名、职位（社主 / 副社主 / 执事 / 社众）、武学流派（十二流派）、武学与探索造诣、常玩标签、常在线、入伙年月、江湖签名、形象照；本人密语为 6–32 位，入库只存 bcrypt。改页与除名都要验密语，除名还必须逐字输入「江湖路远，有缘再见」。
 
 没有配置云端时：`localhost` 或 `?demo=1` 是本地演示（16 位示例、密语 `yuanshan`）；其他地址展示只读示例。清除本地演示数据：开发者工具里删除 `localStorage["ys-roster-v1"]`，刷新即恢复。
 
@@ -151,7 +151,7 @@ python scripts/build-images.py
 
 默认曲目在 `public/media/bgm.mp3`。页面加载后会自动尝试播放；若浏览器拦截，会先尝试静音起播，仍不行则在左下角提示，访客第一次点击任意位置或「启声」即可开声。右上角「听风 / 息声」可随时开关，悬停或键盘聚焦可调音量；开关与音量存在 localStorage。
 
-换曲时替换 `public/media/bgm.mp3`（建议 44.1kHz / 128kbps MP3），或在 `public/config.json` 的 `bgm` 填一个完整 URL。同步更新 `src/modules/audio.ts` 顶部的 `TRACK` 与页脚署名。
+换曲时替换 `public/media/bgm.mp3`（直接放源文件即可；若需压缩，建议 44.1kHz / 192–320kbps MP3），或在 `public/config.json` 的 `bgm` 填一个完整 URL。同步更新 `src/modules/audio.ts` 顶部的 `TRACK` 与页脚署名。
 
 当前曲目：**《不管正派反派，吃个年夜饭先！！》— 小鷹**。
 

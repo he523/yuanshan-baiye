@@ -40,6 +40,8 @@
 3. 看到 `Success. No rows returned` 即成功。左侧 **Table Editor** 里应出现 `members` 与 `app_config` 两张表。
 
 > 这个脚本可以重复执行：表、索引、函数都是 `if not exists` / `create or replace`，策略先 drop 再建。升级站点时重跑一次即可。
+>
+> **从旧版升级**（表里已有 `weapon`「主修兵器」）：直接重跑整段脚本。它会 `add column if not exists school`，按旧兵器映射回填十二流派，保留 `weapon` 列给旧客户端；新写入会同时写 `school` 与 `weapon`，新界面优先读 `school`，旧库自动回退 `weapon`。
 
 ### 3. 取两个公开参数
 
@@ -88,7 +90,7 @@ GitHub Actions 会自动构建并发布。等 Actions 变绿后打开站点，�
 ### 5. 登记第一位社主
 
 1. 点「登记入册」。
-2. 角色名、职位选「社主」、兵器、造诣、常玩标签、入伙年月、签名，按需填。
+2. 角色名、职位选「社主」、武学流派、造诣、常玩标签、入伙年月、签名，按需填。
 3. 设置 6–32 位**本人密语**（不是登录密码，是以后改页/除名的凭据），记牢。
 4. 提交。云端表里会多一行；`code_hash` 是 bcrypt，不是明文。
 
@@ -140,7 +142,8 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | `id` | uuid，主键 |
 | `name` | 角色名，1–16 字，忽略首尾空格后唯一 |
 | `role` | 社主 / 副社主 / 执事 / 社众 |
-| `weapon` | 主修兵器，最多 12 字 |
+| `school` | 武学流派，十二流派之一；可留空，写错会被 `BAD_SCHOOL` 拒绝 |
+| `weapon` | 旧版主修兵器，最多 12 字；仅为兼容保留，新界面同时写入 `school` 与 `weapon` |
 | `power` / `explore` | 武学造诣 / 探索造诣，0–99999 |
 | `playstyle` | 常玩标签数组，最多 6 个 |
 | `online` | 常在线时段，最多 12 字 |
@@ -149,6 +152,8 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | `portrait` | 形象照，WebP/JPEG/PNG data URL，≤300000 字符；空为未上传 |
 | `code_hash` | 本人密语 bcrypt；**不在公开读取列里** |
 | `created_at` / `updated_at` | 时间戳 |
+
+> 新增流派时，同步修改 `src/modules/members/model.ts` 的 `SCHOOLS` 与 `supabase/schema.sql` 的 `BAD_SCHOOL` 白名单；旧库重跑整段 schema 即可。
 
 `public.app_config` 只存 `guild_code_hash`，不对前台开放。
 
@@ -188,6 +193,7 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | 上传照片报「太大或格式不对」 | 只收图片；客户端会压缩。超过 12MB 原图或压缩后仍超 300KB 字符会被拒。 |
 | 忘记密语 | 数据库里只有 bcrypt 哈希，找不回。只能请社主删掉这一行，重新登记。 |
 | 免费项目被暂停 | 控制台点 **Restore project**；之后靠 keepalive 保持。 |
+| 页面报 `42703` / `column members.school does not exist` | 线上还是旧库：到 SQL Editor 重跑整段 `schema.sql`，会自动补列并回填。 |
 | 想换 Supabase 项目 | 新项目跑一遍 schema，改 `config.json` 的 URL/key，重新部署。旧数据先导出 CSV。 |
 
 ---

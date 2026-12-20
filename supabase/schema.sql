@@ -11,7 +11,8 @@ create table if not exists public.members (
   id          uuid primary key default gen_random_uuid(),
   name        text not null,
   role        text not null default '社众',
-  weapon      text not null default '',
+  weapon      text not null default '', -- 旧列：兼容已部署的旧函数/旧客户端
+  school      text not null default '', -- 武学流派；新界面只认这一列
   power       integer not null default 0,
   explore     integer not null default 0,
   playstyle   text[] not null default '{}',
@@ -24,8 +25,39 @@ create table if not exists public.members (
   updated_at  timestamptz not null default now()
 );
 
+-- 旧库补列：整段脚本可重复执行，不要求删表重建。
+alter table public.members add column if not exists school text not null default '';
+
 create unique index if not exists members_name_key on public.members (lower(btrim(name)));
 create index if not exists members_created_idx on public.members (created_at);
+create index if not exists members_school_idx on public.members (school);
+
+-- 旧「主修兵器」→「武学流派」；只用于旧数据迁移与旧客户端兜底。
+create or replace function public.school_from_weapon(p_weapon text)
+returns text
+language sql
+immutable
+set search_path = public, pg_temp
+as $$
+  select case
+    when p_weapon like '%唐横刀%' then '裂石·钧'
+    when p_weapon like '%陌刀%'   then '裂石·威'
+    when p_weapon like '%双刀%'   then '破竹·风'
+    when p_weapon like '%绳镖%' or p_weapon like '%鞭%' then '破竹·尘'
+    when p_weapon like '%手甲%' or p_weapon like '%重拳%' or p_weapon like '%拳%' then '破竹·鸢'
+    when p_weapon like '%舞绫鼓%' then '牵丝·翊'
+    when p_weapon like '%扇%' then '牵丝·玉'
+    when p_weapon like '%伞%' then '牵丝·霖'
+    when p_weapon like '%枪%' then '鸣金·霆'
+    when p_weapon like '%剑%' then '鸣金·虹'
+    when p_weapon like '%刀%' then '裂石·威'
+    else ''
+  end
+$$;
+
+update public.members
+   set school = public.school_from_weapon(weapon)
+ where school = '' and coalesce(weapon, '') <> '';
 
 -- 百业暗号（只存哈希；没有这一行时，登记不需要暗号）
 create table if not exists public.app_config (
@@ -42,7 +74,7 @@ create policy members_read on public.members
 
 -- 先把默认权限全部收回，再只给展示列；code_hash 永远不会出现在 API 响应里。
 revoke all on table public.members from anon, authenticated;
-grant select (id, name, role, weapon, power, explore, playstyle, online, joined, motto, portrait, created_at, updated_at)
+grant select (id, name, role, school, weapon, power, explore, playstyle, online, joined, motto, portrait, created_at, updated_at)
   on public.members to anon, authenticated;
 
 revoke all on table public.app_config from anon, authenticated;
@@ -75,6 +107,18 @@ begin
 
   if p ? 'weapon' and char_length(coalesce(p->>'weapon', '')) > 12 then
     raise exception 'BAD_WEAPON';
+  end if;
+
+  if p ? 'school' then
+    v_text := btrim(coalesce(p->>'school', ''));
+    if v_text <> '' and v_text not in (
+      '鸣金·虹', '鸣金·影', '鸣金·霆',
+      '裂石·威', '裂石·钧',
+      '牵丝·玉', '牵丝·霖', '牵丝·翊',
+      '破竹·风', '破竹·尘', '破竹·樽', '破竹·鸢'
+    ) then
+      raise exception 'BAD_SCHOOL';
+    end if;
   end if;
 
   if p ? 'power' then
@@ -163,10 +207,11 @@ begin
   v_portrait := nullif(p_payload->>'portrait', '');
 
   begin
-    insert into public.members (name, role, weapon, power, explore, playstyle, online, joined, motto, portrait, code_hash)
+    insert into public.members (name, role, school, weapon, power, explore, playstyle, online, joined, motto, portrait, code_hash)
     values (
       btrim(p_payload->>'name'),
       coalesce(p_payload->>'role', '社众'),
+      coalesce(nullif(btrim(p_payload->>'school'), ''), public.school_from_weapon(p_payload->>'weapon')),
       coalesce(p_payload->>'weapon', ''),
       coalesce((p_payload->>'power')::integer, 0),
       coalesce((p_payload->>'explore')::integer, 0),
@@ -214,6 +259,9 @@ begin
     update public.members set
       name      = case when p_payload ? 'name'      then btrim(p_payload->>'name') else name end,
       role      = case when p_payload ? 'role'      then p_payload->>'role' else role end,
+      school    = case when p_payload ? 'school'    then coalesce(p_payload->>'school', '')
+                       when p_payload ? 'weapon'    then public.school_from_weapon(p_payload->>'weapon')
+                       else school end,
       weapon    = case when p_payload ? 'weapon'    then coalesce(p_payload->>'weapon', '') else weapon end,
       power     = case when p_payload ? 'power'     then (p_payload->>'power')::integer else power end,
       explore   = case when p_payload ? 'explore'   then (p_payload->>'explore')::integer else explore end,
@@ -283,4 +331,5 @@ grant execute on function public.member_delete(uuid, text, text) to anon, authen
 -- delete from public.app_config where key = 'guild_code_hash';
 
 comment on table public.members is '远山百业 · 同袍录；写入只经 member_create / member_update / member_delete';
+comment on column public.members.school is '武学流派（十二流派）；旧 weapon 列仅作兼容';
 comment on column public.members.code_hash is '本人密语 bcrypt 哈希，永不下发给前端';

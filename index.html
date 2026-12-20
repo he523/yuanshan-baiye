@@ -288,7 +288,7 @@
         <h2 class="screen__title" id="roster-title" data-split>同袍录</h2>
         <p class="screen__en" data-reveal>A ROSTER OF COMPANIONS</p>
       </div>
-      <p class="roster__lead" data-reveal>远山的名册，由同袍自己写。写下兵器、造诣与一句签名；改页要本人密语，除名要用辞行句。人来人往，山门都记着。</p>
+      <p class="roster__lead" data-reveal>远山的名册，由同袍自己写。写下流派、造诣与一句签名；改页要本人密语，除名要用辞行句。人来人往，山门都记着。</p>
       <p class="roster__side-note" data-reveal><i>名册不分高下</i>只记先后</p>
       <p class="roster__foot"><span data-roster-mode>名册同步中</span><span>密语只存哈希 · 形象照随页加载</span></p>
     </header>
@@ -496,7 +496,7 @@
         <div class="card__body" id="card-body-1">
           <ol class="steps">
             <li><b>壹</b><p>在游戏内搜索百业「远山」，或让社主、执事递一封引荐。</p></li>
-            <li><b>贰</b><p>到<a href="#roster" data-nav="roster">同袍录</a>点「登名入册」，写下角色名、兵器与一句签名。</p></li>
+            <li><b>贰</b><p>到<a href="#roster" data-nav="roster">同袍录</a>点「登名入册」，写下角色名、武学流派与一句签名。</p></li>
             <li><b>叁</b><p>记住自己的密语——改页、除名都靠它。密语只存哈希，丢了只能请执事重置。</p></li>
             <li><b>肆</b><p>入社后不必报战力、不必天天在线。先来艳湖边上打个招呼。</p></li>
           </ol>
@@ -606,7 +606,7 @@
       </div>
     </div>
     <div class="mdialog__body">
-      <p class="mdialog__kicker"><span data-member-role>社众</span><span data-member-weapon>兵器未录</span></p>
+      <p class="mdialog__kicker"><span data-member-role>社众</span><span data-member-school>流派未录</span></p>
       <h2 class="mdialog__name" id="member-name" data-member-name>同袍</h2>
       <p class="mdialog__motto" data-member-motto></p>
       <dl class="mdialog__stats">
@@ -646,10 +646,11 @@
             <option value="社主">社主</option>
           </select>
         </label>
-        <label class="field">
-          <span class="field__label">主修兵器</span>
-          <input type="text" name="weapon" maxlength="12" list="weapon-list" placeholder="剑 / 唐横刀 / 扇…" />
-        </label>
+        <div class="field field--span">
+          <span class="field__label">武学流派<em>可选 · 十二流</em></span>
+          <div class="schools" data-school-grid role="radiogroup" aria-label="武学流派"></div>
+          <p class="field__error" data-field-error hidden></p>
+        </div>
         <label class="field">
           <span class="field__label">武学造诣</span>
           <input type="number" name="power" min="0" max="99999" step="1" inputmode="numeric" placeholder="0" />
@@ -705,18 +706,20 @@
       <div class="mform__divider"><span>本人凭据</span></div>
       <label class="field">
         <span class="field__label" data-code-label>设置本人密语</span>
-        <input type="password" name="code" minlength="6" maxlength="32" autocomplete="new-password" placeholder="6–32 位，只有你知道" required />
+        <input type="password" name="code" minlength="6" maxlength="32" autocomplete="new-password" placeholder="6–32 位，只有你知道" required aria-describedby="code-error" />
+        <p class="field__error" id="code-error" data-field-error hidden></p>
       </label>
       <label class="field" data-confirm-row>
         <span class="field__label">再输一次</span>
-        <input type="password" name="code2" minlength="6" maxlength="32" autocomplete="new-password" placeholder="确认密语" />
+        <input type="password" name="code2" minlength="6" maxlength="32" autocomplete="new-password" placeholder="确认密语" aria-describedby="code2-error" />
+        <p class="field__error" id="code2-error" data-field-error hidden></p>
       </label>
       <label class="field" data-guild-row>
         <span class="field__label">百业暗号<em>若社主已设置</em></span>
         <input type="text" name="guild" maxlength="24" autocomplete="off" placeholder="没有设置可留空" />
       </label>
       <p class="mform__notice" data-form-notice hidden></p>
-      <p class="mform__error" data-form-error role="alert"></p>
+      <p class="mform__error" data-form-error role="alert" hidden></p>
       <div class="mform__actions">
         <button class="pbtn pbtn--quiet" type="button" data-form-cancel>先不写</button>
         <button class="pbtn" type="submit" data-form-submit>写入名册</button>
@@ -748,18 +751,6 @@
   </form>
 </dialog>
 
-<datalist id="weapon-list">
-  <option value="剑"></option>
-  <option value="双刀"></option>
-  <option value="枪"></option>
-  <option value="陌刀"></option>
-  <option value="绳镖"></option>
-  <option value="扇"></option>
-  <option value="伞"></option>
-  <option value="唐横刀"></option>
-  <option value="手甲"></option>
-  <option value="舞绫鼓"></option>
-</datalist>
 
 <dialog class="credits" data-credits aria-labelledby="credits-title">
   <button class="credits__close" type="button" data-credits-close aria-label="关闭">×</button>

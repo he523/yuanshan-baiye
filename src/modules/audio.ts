@@ -1,6 +1,7 @@
 const STORAGE_KEY = "ys-sound";
 const VOLUME_KEY = "ys-volume";
-const SRC = "./media/bgm.mp3";
+// v 取源文件 SHA-256 前 8 位；换曲时必须同步更新，避免浏览器缓存继续播放旧文件。
+const SRC = "./media/bgm.mp3?v=a7d7205e";
 
 const TRACK = {
   titleFull: "不管正派反派，吃个年夜饭先！！",

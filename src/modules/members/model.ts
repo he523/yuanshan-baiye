@@ -4,13 +4,81 @@ export type Role = (typeof ROLES)[number];
 export const PLAYS = ["百业战", "首领挑战", "探索收集", "闲趣生活", "货运经营", "拍照游历"] as const;
 export type Play = (typeof PLAYS)[number];
 
+/* 武学流派：按当前版本的四门十二流收录。
+   图标用「流派单字印」：每个流派一个独立的字与门色，
+   不依赖外部图标库，离线也能显示。 */
+export const SCHOOL_FAMILIES = {
+  mingjin: { label: "鸣金", tone: "#a9793f" },
+  lieshi: { label: "裂石", tone: "#9a5845" },
+  qiansi: { label: "牵丝", tone: "#5c7d69" },
+  pozhu: { label: "破竹", tone: "#536b7d" },
+} as const;
 
+export type SchoolFamily = keyof typeof SCHOOL_FAMILIES;
+
+export type SchoolInfo = {
+  id: string;
+  name: string;
+  family: SchoolFamily;
+  glyph: string;
+  weapons: string;
+  note: string;
+};
+
+export const SCHOOLS = [
+  { id: "mingjin-hong", name: "鸣金·虹", family: "mingjin", glyph: "虹", weapons: "剑 · 枪", note: "剑意破势，虹光贯阵" },
+  { id: "mingjin-ying", name: "鸣金·影", family: "mingjin", glyph: "影", weapons: "剑 · 枪", note: "影随剑走，进退无痕" },
+  { id: "mingjin-ting", name: "鸣金·霆", family: "mingjin", glyph: "霆", weapons: "长枪", note: "枪出如霆，决狱悬锋" },
+  { id: "lieshi-wei", name: "裂石·威", family: "lieshi", glyph: "威", weapons: "陌刀 · 枪", note: "陌刀压阵，威震山河" },
+  { id: "lieshi-jun", name: "裂石·钧", family: "lieshi", glyph: "钧", weapons: "唐横刀", note: "横刀斩雪，十方破阵" },
+  { id: "qiansi-yu", name: "牵丝·玉", family: "qiansi", glyph: "玉", weapons: "扇 · 伞", note: "扇起清风，伞落玉声" },
+  { id: "qiansi-lin", name: "牵丝·霖", family: "qiansi", glyph: "霖", weapons: "扇 · 伞", note: "引魂成霖，药典回春" },
+  { id: "qiansi-yi", name: "牵丝·翊", family: "qiansi", glyph: "翊", weapons: "扇 · 伞", note: "翊羽轻扬，攻守相生" },
+  { id: "pozhu-feng", name: "破竹·风", family: "pozhu", glyph: "风", weapons: "双刀 · 绳镖", note: "双刃乘风，绳镖夺隙" },
+  { id: "pozhu-chen", name: "破竹·尘", family: "pozhu", glyph: "尘", weapons: "绳镖 · 鞭", note: "尘烟扰阵，远势制敌" },
+  { id: "pozhu-zun", name: "破竹·樽", family: "pozhu", glyph: "樽", weapons: "拳甲", note: "一樽烈酒，拳破千军" },
+  { id: "pozhu-yuan", name: "破竹·鸢", family: "pozhu", glyph: "鸢", weapons: "手甲 · 重拳", note: "鸢飞戾天，重拳落岳" },
+] as const satisfies readonly SchoolInfo[];
+
+export type School = (typeof SCHOOLS)[number]["name"];
+
+const SCHOOL_BY_NAME = new Map<string, SchoolInfo>(SCHOOLS.map((school) => [school.name, school]));
+
+export const isSchool = (value: unknown): value is School =>
+  typeof value === "string" && SCHOOL_BY_NAME.has(value);
+
+export const schoolInfo = (value: string): SchoolInfo | undefined => SCHOOL_BY_NAME.get(value);
+
+/* 旧数据只有兵器名；按兵器归到最接近的流派，读出来不再显示「兵器未录」。 */
+const LEGACY_SCHOOL: Array<[RegExp, School]> = [
+  [/唐横刀|斩雪/, "裂石·钧"],
+  [/陌刀|十方/, "裂石·威"],
+  [/双刀/, "破竹·风"],
+  [/绳镖|鞭/, "破竹·尘"],
+  [/手甲|拳/, "破竹·鸢"],
+  [/舞绫鼓|鼓/, "牵丝·翊"],
+  [/扇/, "牵丝·玉"],
+  [/伞/, "牵丝·霖"],
+  [/枪/, "鸣金·霆"],
+  [/剑/, "鸣金·虹"],
+  [/刀/, "裂石·威"],
+];
+
+export function schoolFromLegacy(value: string): string {
+  const raw = value.trim();
+  if (!raw) return "";
+  if (isSchool(raw)) return raw;
+  for (const [pattern, school] of LEGACY_SCHOOL) {
+    if (pattern.test(raw)) return school;
+  }
+  return "";
+}
 
 export type Member = {
   id: string;
   name: string;
   role: Role;
-  weapon: string;
+  school: string;
   power: number;
   explore: number;
   playstyle: Play[];
@@ -25,7 +93,7 @@ export type Member = {
 export type MemberDraft = {
   name: string;
   role: Role;
-  weapon: string;
+  school: string;
   power: number;
   explore: number;
   playstyle: Play[];
@@ -51,11 +119,13 @@ export function normalizeMember(raw: Record<string, unknown>): Member | null {
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
   if (!id || !name) return null;
   const plays = Array.isArray(raw.playstyle) ? raw.playstyle.filter(isPlay) : [];
+  const explicitSchool = typeof raw.school === "string" ? raw.school.trim() : "";
+  const school = explicitSchool || schoolFromLegacy(typeof raw.weapon === "string" ? raw.weapon : "");
   return {
     id,
     name,
     role: isRole(raw.role) ? raw.role : "社众",
-    weapon: typeof raw.weapon === "string" ? raw.weapon : "",
+    school: isSchool(school) ? school : schoolFromLegacy(typeof raw.weapon === "string" ? raw.weapon : ""),
     power: int(raw.power),
     explore: int(raw.explore),
     playstyle: Array.from(new Set(plays)),
@@ -75,7 +145,7 @@ export const joinedLabel = (value: string): string => {
 };
 
 /** 出问题时该高亮哪一栏。 */
-export type DraftField = "name" | "role" | "weapon" | "playstyle" | "motto" | "joined" | "portrait";
+export type DraftField = "name" | "role" | "school" | "playstyle" | "motto" | "joined" | "portrait";
 
 export interface DraftIssue {
   message: string;
@@ -88,7 +158,7 @@ export function draftProblem(draft: MemberDraft, mode: "create" | "edit"): Draft
   if (name.length < 1) return { message: "先写一个角色名。", field: "name" };
   if ([...name].length > 16) return { message: "角色名最多 16 个字。", field: "name" };
   if (!isRole(draft.role)) return { message: "职位不在名册的范围内。", field: "role" };
-  if (draft.weapon.length > 12) return { message: "兵器名最多 12 个字。", field: "weapon" };
+  if (draft.school && !isSchool(draft.school)) return { message: "武学流派不在名册的范围内。", field: "school" };
   if (draft.playstyle.length < 1) return { message: "至少选一项常玩。", field: "playstyle" };
   if (draft.motto.length > 40) return { message: "江湖签名最多 40 个字。", field: "motto" };
   if (draft.joined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(draft.joined)) return { message: "入伙年月格式不对。", field: "joined" };
