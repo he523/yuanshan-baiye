@@ -19,7 +19,12 @@ import {
   type MemberDraft,
   type Play,
   type Role,
+  type SchoolInfo,
+  SCHOOL_LIMIT,
+  joinSchools,
+  parseSchoolSelection,
   schoolInfo,
+  splitSchools,
 } from "./members/model";
 import { fileToPortrait } from "./members/image";
 
@@ -198,9 +203,10 @@ export function initRoster(): void {
       choice.dataset.family = info.family;
       choice.title = info.note;
       const input = document.createElement("input");
-      input.type = "radio";
+      input.type = "checkbox";
       input.name = "school";
       input.value = info.name;
+      input.dataset.schoolChoice = info.name;
       const ico = document.createElement("span");
       ico.className = "school-pick__ico";
       ico.dataset.family = info.family;
@@ -216,12 +222,12 @@ export function initRoster(): void {
       choice.append(input, ico, copy);
       schoolGrid.append(choice);
     }
-    const none = document.createElement("label");
+    const none = document.createElement("button");
+    none.type = "button";
     none.className = "school-pick school-pick--none";
-    const noneInput = document.createElement("input");
-    noneInput.type = "radio";
-    noneInput.name = "school";
-    noneInput.value = "";
+    none.dataset.schoolClear = "";
+    none.title = "清空流派选择";
+    none.setAttribute("aria-pressed", "true");
     const noneIco = document.createElement("span");
     noneIco.className = "school-pick__ico";
     noneIco.textContent = "未";
@@ -231,13 +237,60 @@ export function initRoster(): void {
     const noneName = document.createElement("b");
     noneName.textContent = "暂不填写";
     const noneMeta = document.createElement("small");
-    noneMeta.textContent = "以后再补";
+    noneMeta.textContent = "清空双选";
     noneCopy.append(noneName, noneMeta);
-    none.append(noneInput, noneIco, noneCopy);
+    none.append(noneIco, noneCopy);
     schoolGrid.append(none);
   };
 
   renderSchoolChoices();
+
+  const selectedSchoolInputs = (): HTMLInputElement[] =>
+    $$<HTMLInputElement>('input[name="school"]:checked', schoolGrid);
+
+  const selectedSchoolInfos = (): SchoolInfo[] => {
+    const infos: SchoolInfo[] = [];
+    for (const input of selectedSchoolInputs()) {
+      const info = schoolInfo(input.value);
+      if (info) infos.push(info);
+    }
+    return infos;
+  };
+
+  /** 选满两个后锁住其余卡片；已选中的仍可取消。 */
+  const syncSchoolLimit = (): void => {
+    const count = selectedSchoolInputs().length;
+    const full = count >= SCHOOL_LIMIT;
+    schoolGrid.classList.toggle("is-full", full);
+    $$<HTMLInputElement>('input[name="school"]', schoolGrid).forEach((input) => {
+      const disabled = full && !input.checked;
+      input.disabled = disabled;
+      input.closest<HTMLElement>(".school-pick")?.classList.toggle("is-disabled", disabled);
+    });
+    schoolGrid.querySelector<HTMLButtonElement>("[data-school-clear]")
+      ?.setAttribute("aria-pressed", String(count === 0));
+  };
+
+  schoolGrid.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.name !== "school") return;
+    if (selectedSchoolInputs().length > SCHOOL_LIMIT) {
+      target.checked = false;
+      schoolPicked.textContent = "最多选两个流派，先取消一个再选。";
+    }
+    syncDraftPreview();
+  });
+
+  schoolGrid.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!target.closest("[data-school-clear]")) return;
+    $$<HTMLInputElement>('input[name="school"]', schoolGrid).forEach((input) => {
+      input.checked = false;
+      input.disabled = false;
+    });
+    syncDraftPreview();
+  });
 
   const buildCard = (member: Member, index: number): HTMLLIElement => {
     const item = document.createElement("li");
@@ -262,7 +315,10 @@ export function initRoster(): void {
     const role = document.createElement("span");
     role.className = "member__role";
     if (member.school) {
-      role.append(schoolBadge(member.school, "school-ico--card"), document.createTextNode(member.role + " · " + member.school));
+      const names = splitSchools(member.school);
+      if (names.length) names.forEach((name) => role.append(schoolBadge(name, "school-ico--card")));
+      else role.append(schoolBadge(member.school, "school-ico--card"));
+      role.append(document.createTextNode(" " + member.role + " · " + member.school));
     } else {
       role.textContent = member.role;
     }
@@ -310,7 +366,7 @@ export function initRoster(): void {
   const announceRoster = (force = false): void => {
     if (!loaded) return;
     const signature = members
-      .map((member) => [member.id, member.name, member.school, member.role, member.motto, member.portrait ?? ""].join("\u0001"))
+      .map((member) => [member.id, member.name, member.school, member.role, member.motto, member.portrait ?? "", member.updatedAt ?? ""].join("\u0001"))
       .join("\u0002");
     if (!force && signature === announced) return;
     announced = signature;
@@ -329,7 +385,7 @@ export function initRoster(): void {
             motto: member.motto,
             portrait: member.portrait ?? null,
           })),
-          portraitId: members.map((member) => member.id + ":" + (member.portrait ?? "")).join("|"),
+          portraitId: members.map((member) => member.id + ":" + (member.updatedAt ?? "")).join("|"),
           portrait: (id: string) => (store ? store.portrait(id) : Promise.resolve(null)),
           portraits: (ids: string[]) =>
             store ? store.portraits(ids) : Promise.resolve(new Map(ids.map((id) => [id, null]))),
@@ -469,7 +525,10 @@ export function initRoster(): void {
     detailRole.textContent = member.role;
     detailSchool.replaceChildren();
     if (member.school) {
-      detailSchool.append(schoolBadge(member.school, "school-ico--detail"), document.createTextNode(member.school));
+      const names = splitSchools(member.school);
+      if (names.length) names.forEach((name) => detailSchool.append(schoolBadge(name, "school-ico--detail")));
+      else detailSchool.append(schoolBadge(member.school, "school-ico--detail"));
+      detailSchool.append(document.createTextNode(" " + member.school));
     } else {
       detailSchool.textContent = "流派未录";
     }
@@ -573,21 +632,29 @@ export function initRoster(): void {
   };
 
   const syncDraftPreview = (): void => {
-    const selected = schoolGrid.querySelector<HTMLInputElement>('input[name="school"]:checked')?.value ?? "";
-    const info = selected ? schoolInfo(selected) : null;
+    const infos = selectedSchoolInfos();
+    const names = infos.map((info) => info.name);
     const name = nameInput.value.trim();
     const motto = mottoInput.value.trim();
     draftName.textContent = name || "未具名";
     draftName.classList.toggle("is-muted", !name);
-    draftMeta.textContent = (roleSelect.value || "社众") + " · " + (info?.name ?? "流派未录");
+    draftMeta.textContent = (roleSelect.value || "社众") + " · " + (names.join(" + ") || "流派未录");
     draftMotto.textContent = motto || "一句话，让同袍记住你。";
     draftMotto.classList.toggle("is-muted", !motto);
-    draftBadge.textContent = info?.glyph ?? "未";
-    draftBadge.dataset.family = info?.family ?? "none";
+    draftBadge.textContent = infos[0]?.glyph ?? "未";
+    draftBadge.dataset.family = infos[0]?.family ?? "none";
     nameCount.textContent = "必填 · " + nameInput.value.length + " / 16";
     mottoCount.textContent = mottoInput.value.length + " / 40 字";
-    schoolPicked.textContent = info ? "已选：" + info.name + " · " + info.weapons : "暂不填写，可以后再补。";
-    schoolPicked.classList.toggle("is-on", Boolean(info));
+    if (!infos.length) {
+      schoolPicked.textContent = "暂未选择 · 最多可选两个，也可以留空。";
+    } else if (infos.length === 1) {
+      schoolPicked.textContent = "已选 1/2：" + infos[0].name + " · " + infos[0].weapons + "。再选一个，或再点一次取消。";
+    } else {
+      schoolPicked.textContent = "已选 2/2：" + names.join(" + ") + "。再点已选流派可取消。";
+    }
+    schoolPicked.classList.toggle("is-on", infos.length > 0);
+    schoolPicked.classList.toggle("is-full", infos.length >= SCHOOL_LIMIT);
+    syncSchoolLimit();
   };
 
   const syncCodeMatch = (): void => {
@@ -684,8 +751,10 @@ export function initRoster(): void {
     guildInput.value = "";
     nameInput.value = member?.name ?? "";
     roleSelect.value = member?.role ?? "社众";
+    const initialSchools = parseSchoolSelection(member?.school ?? "") ?? [];
     $$<HTMLInputElement>('input[name="school"]', form).forEach((input) => {
-      input.checked = input.value === (member?.school ?? "");
+      input.checked = initialSchools.some((name) => name === input.value);
+      input.disabled = false;
     });
     powerInput.value = member && member.power > 0 ? String(member.power) : "";
     exploreInput.value = member && member.explore > 0 ? String(member.explore) : "";
@@ -708,11 +777,12 @@ export function initRoster(): void {
     const power = Number.parseInt(read("power"), 10);
     const explore = Number.parseInt(read("explore"), 10);
     const plays = $$<HTMLInputElement>('input[name="playstyle"]:checked', form).map((input) => input.value as Play);
+    const schools = $$<HTMLInputElement>('input[name="school"]:checked', form).map((input) => input.value);
     return {
       draft: {
         name: read("name"),
         role: read("role") as Role,
-        school: read("school"),
+        school: joinSchools(schools),
         power: Number.isFinite(power) ? power : 0,
         explore: Number.isFinite(explore) ? explore : 0,
         playstyle: plays,

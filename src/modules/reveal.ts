@@ -20,15 +20,21 @@ export function splitTitles(): void {
 type CountEl = HTMLElement & { dataset: DOMStringMap };
 
 function countUp(el: CountEl): void {
-  const target = Number(el.dataset.count ?? "0");
-  if (!Number.isFinite(target)) return;
+  /* 目标值每帧重读 data-count：同袍名册可能在动画播到一半时把真实人数写进来，
+     announceRoster 会同步更新 data-count，一次性快照会把结果盖回 0。 */
+  if (!Number.isFinite(Number(el.dataset.count ?? "0"))) return;
+  const read = (): number => {
+    const value = Number(el.dataset.count ?? "0");
+    return Number.isFinite(value) ? value : 0;
+  };
   if (prefersReducedMotion()) {
-    el.textContent = String(target);
+    el.textContent = String(read());
     return;
   }
   const duration = 1500;
   const t0 = performance.now();
   const tick = (now: number): void => {
+    const target = read();
     const p = Math.min(1, (now - t0) / duration);
     const eased = 1 - Math.pow(1 - p, 3);
     el.textContent = String(Math.round(target * eased));
