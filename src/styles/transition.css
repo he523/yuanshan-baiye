@@ -516,23 +516,23 @@ html[data-fx='off'] .tx__panel {
 
 /* ---------- reduced motion: same cover, zero travel (a plain fade veil) ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .tx__motif,
-  .tx__edge,
-  .tx__ticks,
-  .tx__flash { display: none !important; }
-  .tx__panel {
+  html:not([data-fx='on']) .tx__motif,
+  html:not([data-fx='on']) .tx__edge,
+  html:not([data-fx='on']) .tx__ticks,
+  html:not([data-fx='on']) .tx__flash { display: none !important; }
+  html:not([data-fx='on']) .tx__panel {
     animation:
       tx-fade-in var(--tx-c) linear both,
       tx-fade-out var(--tx-r) linear calc(var(--tx-c) + var(--tx-d)) forwards !important;
   }
-  .tx__plate {
+  html:not([data-fx='on']) .tx__plate {
     animation:
       tx-fade-in var(--tx-c) linear both,
       tx-fade-out var(--tx-r) linear calc(var(--tx-c) + var(--tx-d)) forwards !important;
   }
-  .tx__plate .tx__cn span,
-  .tx__plate .tx__bar-line i,
-  .tx__seal { animation: none !important; opacity: 1 !important; transform: none !important; }
+  html:not([data-fx='on']) .tx__plate .tx__cn span,
+  html:not([data-fx='on']) .tx__plate .tx__bar-line i,
+  html:not([data-fx='on']) .tx__seal { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
 @media print {
   .tx { display: none !important; }

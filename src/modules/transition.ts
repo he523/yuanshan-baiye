@@ -4,7 +4,7 @@
    cover, so two pages never share the stage and no text is ever
    read through the wipe.
    ============================================================ */
-import { prefersReducedMotion } from "./util";
+import { isCalm, readFxPref } from "./fx/pref";
 
 export type TurnDir = "fwd" | "back";
 
@@ -154,7 +154,9 @@ function play(spec: TurnSpec): void {
   if (running) finish();
 
   /* calm requesters get the same cover without any travel: a plain fade veil */
-  const calm = prefersReducedMotion();
+  /* explicit "on" beats the system setting; "off" is a calm veil too */
+  const pref = readFxPref();
+  const calm = pref === "off" || isCalm(pref);
   const c = calm ? 140 : C;
   const d = calm ? 60 : D;
   const r = calm ? 220 : R;

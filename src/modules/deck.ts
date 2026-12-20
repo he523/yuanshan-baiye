@@ -1,4 +1,5 @@
-import { $, $$, clamp, prefersReducedMotion } from "./util";
+import { $, $$, clamp } from "./util";
+import { isCalm, readFxPref } from "./fx/pref";
 import { revealScope } from "./reveal";
 import { initTurn } from "./transition";
 
@@ -186,7 +187,7 @@ export function initDeck(options: DeckOptions = {}): DeckApi {
     wheelAccum = 0;
     const before = index;
     step(dir);
-    if (index !== before || turn.busy()) lockedUntil = now + (prefersReducedMotion() ? 480 : 950);
+    if (index !== before || turn.busy()) lockedUntil = now + (readFxPref() === "off" || isCalm(readFxPref()) ? 480 : 950);
   }, { passive: false });
 
   /* ---- keyboard ---- */
