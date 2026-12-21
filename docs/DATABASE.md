@@ -201,6 +201,7 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | 上传照片报「太大或格式不对」 | 只收图片；客户端会压缩。超过 12MB 原图或压缩后仍超 300KB 字符会被拒。 |
 | 忘记密语 | 数据库里只有 bcrypt 哈希，找不回。只能请社主删掉这一行，重新登记。 |
 | 免费项目被暂停 | 控制台点 **Restore project**；之后靠 keepalive 保持。 |
+| 换图后卡面仍显示旧图 | 数据库里 `portrait_thumb` 是非空旧值；默认回填只补 null，不会覆盖。执行 `python scripts/backfill_portrait_thumbs.py --force`，并确认已跑整段 `schema.sql` 更新 RPC。 |
 | 页面报 `42703` / `column members.school does not exist` | 线上还是旧库：到 SQL Editor 重跑整段 `schema.sql`，会自动补列并回填。 |
 | 名册页外援区不显示、提示「这一库还没有外援位」 | 线上库缺 `kind` 列：到 SQL Editor 重跑整段 `schema.sql`（`add column if not exists kind`，自动回填为 `member`）。控制台里那条 `400` 也是同一次探测。 |
 | 想换 Supabase 项目 | 新项目跑一遍 schema，改 `config.json` 的 URL/key，重新部署。旧数据先导出 CSV。 |
@@ -273,7 +274,9 @@ update public.members
 线上库若还没有 `portrait_thumb`，影集与卡面会继续用 900px 原图，功能不受影响，只是流量偏大。补列与回填步骤：
 
 1. SQL Editor 执行 `supabase/migrations/20261221_portrait_thumb.sql`（可重复执行；同时会删掉两个无查询使用的旧索引）。
-2. 在本机用 service_role 跑回填（**不要**把 service_role 放进前端）：
+2. **同一页再执行整段 `supabase/schema.sql`，或至少执行 `supabase/migrations/20261222_portrait_thumb_rpc.sql`**（重要）：20261221 只加列/约束，不会替换 `member_create` / `member_update`。如果只跑迁移，旧 RPC 仍只写 `portrait`，会出现「详情是新图、卡面还是旧缩略图」。`schema.sql` / 20261222 的 RPC 会同时写 `portrait_thumb`，并安装 guard 触发器。
+3. 执行 `supabase/migrations/20261222_portrait_thumb_guard.sql`（`schema.sql` 已包含同一触发器）：当 `portrait` 变了而 `portrait_thumb` 没变时自动把 thumb 置空，卡面回退到新原图；这样即使 RPC 还没更新，也不会继续显示旧图。
+4. 在本机用 service_role 跑回填（**不要**把 service_role 放进前端）：
 
 ~~~powershell
 $env:SUPABASE_URL="https://zmjgwrbijksrfgibbzgc.supabase.co"
@@ -281,15 +284,25 @@ $env:SUPABASE_SERVICE_ROLE_KEY="<service_role key>"
 python -m pip install pillow
 python scripts/backfill_portrait_thumbs.py --dry-run
 python scripts/backfill_portrait_thumbs.py
+# 之前回填过、但换图后 thumb 没更新：必须加 --force 覆盖旧 thumb
+python scripts/backfill_portrait_thumbs.py --force
 ~~~
 
-3. 验收：
+也可以把 `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` 写入项目根目录的 `.env.backfill`（`.gitignore` 的 `.env.*` 已忽略），脚本会自动读取；不要把该文件提交或打包。
+
+5. 验收：
 
 ~~~sql
+-- RPC 是否已包含 thumb 写入（应为 true）
+select pg_get_functiondef('public.member_update(uuid,jsonb,text)'::regprocedure) like '%portrait_thumb%' as rpc_ok;
+
+-- 防护触发器是否存在（应为 1 行）
+select tgname from pg_trigger where tgname = 'members_portrait_thumb_guard';
+
 select count(*) as total,
        count(*) filter (where portrait_thumb is not null) as with_thumb,
        pg_size_pretty(avg(pg_column_size(portrait_thumb))::bigint) as avg_thumb
   from public.members;
 ~~~
 
-4. 刷新影集，Network 过滤 `portrait_thumb`：20 张合计应约 130–150KB；详情灯箱仍请求 `portrait` 原图。
+6. 刷新影集，Network 过滤 `portrait_thumb`：20 张合计应约 130–150KB；详情灯箱仍请求 `portrait` 原图。

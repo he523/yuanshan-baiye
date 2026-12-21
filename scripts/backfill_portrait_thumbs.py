@@ -1,12 +1,23 @@
 #!/usr/bin/env python3
 """Backfill members.portrait_thumb from the existing 900px portrait data URLs.
 
-Run this AFTER applying supabase/migrations/20261221_portrait_thumb.sql:
+Run this AFTER applying the database changes:
+
+  1. supabase/schema.sql
+     (updates member_create / member_update so they actually write portrait_thumb)
+  2. supabase/migrations/20261222_portrait_thumb_guard.sql
+     (optional if schema.sql already ran; it prevents portrait/thumb mismatch)
 
     $env:SUPABASE_URL = "https://<project>.supabase.co"
     $env:SUPABASE_SERVICE_ROLE_KEY = "<service-role-key>"
     python scripts/backfill_portrait_thumbs.py --dry-run
     python scripts/backfill_portrait_thumbs.py
+
+Or put the same two lines in .env.backfill at the project root (gitignored);
+the script loads that file automatically.
+
+If a photo was replaced but the card still showed the old thumb, the row already
+has a non-null stale thumb: rebuild it with --force (it overwrites existing thumbs).
 
 The service-role key bypasses RLS, so never commit it or run this in a browser.
 Only rows with a portrait but no portrait_thumb are touched unless --force is given.
@@ -18,6 +29,7 @@ import io as bytes_io
 import json
 import os
 import sys
+from pathlib import Path
 import urllib.parse
 import urllib.request
 
@@ -25,6 +37,19 @@ from PIL import Image, ImageOps
 
 THUMB_W, THUMB_H = 240, 320
 MAX_CHARS = 30000
+
+
+def load_env_file() -> None:
+    """Load .env.backfill from the project root without overriding real env vars."""
+    path = Path(__file__).resolve().parent.parent / ".env.backfill"
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
 
 
 def env(name: str) -> str:
@@ -68,6 +93,7 @@ def make_thumb(data_url: str) -> str:
 
 
 def main() -> None:
+    load_env_file()
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--force", action="store_true", help="rebuild thumbs that already exist")
@@ -80,7 +106,10 @@ def main() -> None:
     rows = request(f"{base}/rest/v1/members?{query}", key) or []
 
     todo = [row for row in rows if row.get("portrait") and (args.force or not row.get("portrait_thumb"))]
+    existing = sum(1 for row in rows if row.get("portrait") and row.get("portrait_thumb"))
     print(f"portrait rows: {len(rows)}, to backfill: {len(todo)}")
+    if existing and not args.force:
+        print(f"note: {existing} rows already have portrait_thumb and were skipped; use --force to rebuild stale thumbs.")
     if not todo:
         return
 

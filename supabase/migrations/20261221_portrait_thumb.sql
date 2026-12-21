@@ -1,6 +1,9 @@
 -- 20261221: 影集缩略图 portrait_thumb
 -- 运行方式：Supabase SQL Editor 整段执行；可重复执行。
 -- 存量数据回填见 scripts/backfill_portrait_thumbs.py（需 service_role，勿放前端）。
+-- 重要：本文件只加列/约束，不会替换 member_update RPC。
+-- 跑完后必须再执行整段 supabase/schema.sql，否则换图后 portrait 更新、portrait_thumb 仍是旧值。
+-- 防护触发器见 20261222_portrait_thumb_guard.sql（schema.sql 已包含）。
 
 alter table public.members add column if not exists portrait_thumb text;
 

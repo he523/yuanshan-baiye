@@ -515,7 +515,7 @@ class CloudStore implements MemberStore {
       });
       this.#setColumns(false, this.#kindColumn === true);
     }
-    if ("portrait" in patch) {
+    if ("portrait" in patch || "portraitThumb" in patch) {
       this.#portraitCache.delete(id);
       this.#thumbCache.delete(id);
     }
