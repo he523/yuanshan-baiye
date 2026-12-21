@@ -13,20 +13,23 @@ import {
   PLAYS,
   SCHOOLS,
   draftProblem,
+  isPvp,
   joinedLabel,
   type DraftField,
   type Member,
   type MemberDraft,
   type Play,
   type Role,
+  type MemberKind,
   type SchoolInfo,
   SCHOOL_LIMIT,
+  ALLY_ROLE,
   joinSchools,
   parseSchoolSelection,
   schoolInfo,
   splitSchools,
 } from "./members/model";
-import { fileToPortrait } from "./members/image";
+import { cropPortrait } from "./members/crop";
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => { finished: Promise<void> };
@@ -53,6 +56,8 @@ const numberText = (value: number): string => (value > 0 ? value.toLocaleString(
 
 const pad = (value: number): string => String(value).padStart(2, "0");
 
+const isAlly = (member: Member): boolean => member.kind === "ally";
+
 export function initRoster(): void {
   const root = $<HTMLElement>("[data-roster-root]");
   if (!root) return;
@@ -69,6 +74,12 @@ export function initRoster(): void {
   const emptyTitle = need<HTMLElement>("[data-empty-title]", root);
   const emptyText = need<HTMLElement>("[data-empty-text]", root);
   const emptyBtn = need<HTMLButtonElement>("[data-empty-add]", root);
+  const allySection = need<HTMLElement>("[data-ally-section]", root);
+  const allyList = need<HTMLUListElement>("[data-roster-ally]", root);
+  const allyEmpty = need<HTMLElement>("[data-ally-empty]", root);
+  const allyAdd = need<HTMLButtonElement>("[data-ally-add]", root);
+  const allyCount = need<HTMLElement>("[data-ally-count]", root);
+  const allyNote = need<HTMLElement>("[data-ally-note]", root);
 
   const detail = need<HTMLDialogElement>("[data-member-dialog]");
   const formDialog = need<HTMLDialogElement>("[data-member-form-dialog]");
@@ -77,6 +88,7 @@ export function initRoster(): void {
   const detailPortrait = need<HTMLElement>("[data-member-portrait]", detail);
   const detailName = need<HTMLElement>("[data-member-name]", detail);
   const detailRole = need<HTMLElement>("[data-member-role]", detail);
+  const detailKind = need<HTMLElement>("[data-member-kind]", detail);
   const detailSchool = need<HTMLElement>("[data-member-school]", detail);
   const detailNo = need<HTMLElement>("[data-member-no]", detail);
   const detailMotto = need<HTMLElement>("[data-member-motto]", detail);
@@ -101,6 +113,8 @@ export function initRoster(): void {
   const code2Input = need<HTMLInputElement>('input[name="code2"]', formDialog);
   const nameInput = need<HTMLInputElement>('input[name="name"]', formDialog);
   const roleSelect = need<HTMLSelectElement>('select[name="role"]', formDialog);
+  const roleLabel = need<HTMLElement>("[data-role-label]", formDialog);
+  const kindInput = need<HTMLInputElement>('input[name="kind"]', formDialog);
   const schoolGrid = need<HTMLElement>("[data-school-grid]", formDialog);
   const powerInput = need<HTMLInputElement>('input[name="power"]', formDialog);
   const exploreInput = need<HTMLInputElement>('input[name="explore"]', formDialog);
@@ -121,6 +135,7 @@ export function initRoster(): void {
   const picksEl = need<HTMLElement>(".picks", formDialog);
   const uploadEl = need<HTMLElement>(".upload", formDialog);
   const clearBtn = need<HTMLButtonElement>("[data-portrait-clear]", formDialog);
+  const recropBtn = need<HTMLButtonElement>("[data-portrait-recrop]", formDialog);
   const fileInput = need<HTMLInputElement>("[data-portrait-file]", formDialog);
 
   const deleteName = need<HTMLElement>("[data-delete-name]", deleteDialog);
@@ -137,13 +152,20 @@ export function initRoster(): void {
   let trigger: HTMLElement | null = null;
   let deleteTarget: Member | null = null;
   let editing: Member | null = null;
+  /* 编辑既有成员时，已存的照片留着给「重裁」用。 */
+  let basePortrait: string | null = null;
   let formMode: "create" | "edit" = "create";
   let portraitValue: string | null | undefined;
+  /* 与 portraitValue 同步生成的 240×320 缩略图；undefined = 保持旧图。 */
+  let portraitThumbValue: string | null | undefined;
   let formBusy = false;
   let deleteBusy = false;
   let loaded = false;
   let announced = "";
   const portraits = new Map<string, string | null>();
+  /* 影集按这个版本号只淘汰「照片真换过」的那一格；改名字、改签名不重下图片。 */
+  const portraitRev = new Map<string, number>();
+  let portraitSeq = 0;
 
   /* ---------------- 渲染 ---------------- */
 
@@ -152,6 +174,7 @@ export function initRoster(): void {
     button.type = "button";
     button.className = "chip" + (filter === key ? " is-on" : "");
     button.dataset.filter = key;
+    if (isPvp(key)) button.dataset.family = "pvp";
     button.setAttribute("aria-pressed", String(filter === key));
     button.append(document.createTextNode(label + " "));
     const badge = document.createElement("span");
@@ -162,16 +185,18 @@ export function initRoster(): void {
 
   const renderFilters = (): void => {
     filters.replaceChildren();
-    if (members.length === 0) {
+    /* 外援不在「在册的人」里，筛选计数只算百业成员，避免「16 人 / 全部 18」对不上。 */
+    const roster = members.filter((member) => member.kind !== "ally");
+    if (roster.length === 0) {
       filters.hidden = true;
       return;
     }
     filters.hidden = false;
     const entries: Array<{ key: string; label: string; count: number }> = [
-      { key: FILTER_ALL, label: "全部", count: members.length },
+      { key: FILTER_ALL, label: "全部", count: roster.length },
     ];
     for (const play of PLAYS) {
-      const count = members.filter((member) => member.playstyle.includes(play)).length;
+      const count = roster.filter((member) => member.playstyle.includes(play)).length;
       if (count > 0) entries.push({ key: play, label: play, count });
     }
     if (!entries.some((entry) => entry.key === filter)) filter = FILTER_ALL;
@@ -292,9 +317,71 @@ export function initRoster(): void {
     syncDraftPreview();
   });
 
-  const buildCard = (member: Member, index: number): HTMLLIElement => {
+  /* ---------------- 头像 ---------------- */
+  /* 名单只带「有没有照片」，像素等卡面立住后再按 8 张一批补，
+     首屏不为几张几百 KB 的图停住；取不到就维持无图卡面。 */
+  const portraitSlots = new Map<string, HTMLImageElement[]>();
+  const portraitLoaded = new Map<string, string | null>();
+  const portraitQueue: string[] = [];
+  let portraitTimer: number | undefined;
+  /* 卡面照片只在滚到附近时才取：200 人时不会在打开名册的瞬间排 25 个请求。 */
+  let portraitObserver: IntersectionObserver | null = null;
+  if ("IntersectionObserver" in window) {
+    portraitObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const image = entry.target as HTMLImageElement;
+          portraitObserver?.unobserve(image);
+          const id = image.dataset.portraitId;
+          if (id) queuePortrait(id, image);
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+  }
+
+  const applyPortrait = (id: string, url: string | null): void => {
+    if (!url) return;
+    for (const image of portraitSlots.get(id) ?? []) image.src = url;
+  };
+
+  const flushPortraits = async (): Promise<void> => {
+    portraitTimer = undefined;
+    const chunk = portraitQueue.splice(0, 8);
+    if (!chunk.length || !store) return;
+    try {
+      const found = await store.portraits(chunk);
+      for (const id of chunk) {
+        const url = found.get(id) ?? null;
+        /* portraits 只放详情原图；卡面这里拿到的是缩略图，不能混进原图缓存。 */
+        portraitLoaded.set(id, url);
+        if (url) applyPortrait(id, url);
+      }
+    } catch {
+      /* 图取不到就保持无图卡面，不打断名册 */
+    }
+    if (portraitQueue.length) portraitTimer = window.setTimeout(flushPortraits, 80);
+  };
+
+  const queuePortrait = (id: string, image: HTMLImageElement): void => {
+    const slots = portraitSlots.get(id) ?? [];
+    slots.push(image);
+    portraitSlots.set(id, slots);
+    if (portraitLoaded.has(id)) {
+      const cached = portraitLoaded.get(id);
+      if (cached) image.src = cached;
+      return;
+    }
+    if (!portraitQueue.includes(id)) portraitQueue.push(id);
+    if (portraitTimer === undefined && portraitQueue.length) {
+      portraitTimer = window.setTimeout(flushPortraits, 120);
+    }
+  };
+
+  const buildCard = (member: Member, index: number, ally = false): HTMLLIElement => {
     const item = document.createElement("li");
-    item.className = "member";
+    item.className = ally ? "member member--ally" : "member";
     item.dataset.plays = member.playstyle.join(" ");
     item.dataset.id = member.id;
 
@@ -306,19 +393,49 @@ export function initRoster(): void {
 
     const no = document.createElement("span");
     no.className = "member__no";
-    no.textContent = pad(index + 1);
+    no.textContent = ally ? "客 " + pad(index + 1) : pad(index + 1);
 
     const name = document.createElement("span");
     name.className = "member__name";
     name.textContent = member.name;
 
+    /* 有照片就先看人：照片铺满卡面，昵称让位给画面（aria-label 与详情页仍可读到名字）。 */
+    if (member.portrait || portraitIds.has(member.id)) {
+      item.classList.add("member--portrait");
+      button.classList.add("has-portrait");
+      name.hidden = true;
+      const image = document.createElement("img");
+      image.className = "member__portrait";
+      image.alt = "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.draggable = false;
+      image.addEventListener("load", () => image.classList.add("is-ready"), { once: true });
+      if (member.portrait) image.src = member.portrait;
+      else if (portraitObserver) {
+        image.dataset.portraitId = member.id;
+        portraitObserver.observe(image);
+      } else {
+        queuePortrait(member.id, image);
+      }
+      button.append(image);
+    }
+
     const role = document.createElement("span");
     role.className = "member__role";
-    if (member.school) {
+    if (ally) {
+      /* 外援的身份已由右上角小印与分区标题说清，这一行让给流派，不再重复「外援」。 */
+      role.textContent = member.school || "流派未录";
+    } else if (member.school) {
+      /* 双流派挤不进一行：第一行徽记 + 职位，第二行流派全名，不再拦腰折断。 */
       const names = splitSchools(member.school);
       if (names.length) names.forEach((name) => role.append(schoolBadge(name, "school-ico--card")));
       else role.append(schoolBadge(member.school, "school-ico--card"));
-      role.append(document.createTextNode(" " + member.role + " · " + member.school));
+      role.append(document.createTextNode(member.role));
+      const schoolLine = document.createElement("span");
+      schoolLine.className = "member__school";
+      schoolLine.textContent = member.school;
+      role.append(schoolLine);
     } else {
       role.textContent = member.role;
     }
@@ -339,8 +456,57 @@ export function initRoster(): void {
     }
 
     button.append(no, name, role, more);
+    if (ally) {
+      const seal = document.createElement("span");
+      seal.className = "member__seal";
+      seal.textContent = "外援";
+      seal.setAttribute("aria-hidden", "true");
+      button.append(seal);
+    }
     item.append(button);
     return item;
+  };
+
+  /* 卡面按 id 复用：写册/刷新只重建真正变了的卡，200 人时不再整墙重建。 */
+  const cardCache = new Map<string, { sig: string; node: HTMLLIElement }>();
+  const cardFor = (member: Member, index: number, ally = false): HTMLLIElement => {
+    const sig = [
+      member.id,
+      member.name,
+      member.role,
+      member.school,
+      member.power,
+      member.explore,
+      member.online,
+      member.joined,
+      member.motto,
+      member.playstyle.join("|"),
+      member.portrait ? "p" : "",
+      member.portraitThumb ? "t" : "",
+      ally,
+    ].join("\u0001");
+    const hit = cardCache.get(member.id);
+    if (hit && hit.sig === sig) {
+      /* 序号会随插入/删除整体平移，只改数字，不因序号重建整张卡。 */
+      const no = hit.node.querySelector<HTMLElement>(".member__no");
+      if (no) no.textContent = ally ? "客 " + pad(index + 1) : pad(index + 1);
+      return hit.node;
+    }
+    const node = buildCard(member, index, ally);
+    cardCache.set(member.id, { sig, node });
+    return node;
+  };
+
+  /* 按 id 复用节点后按目标顺序就位：只插入/移动真正错位的卡，避免整墙重排。 */
+  const reconcile = (container: HTMLElement, nodes: HTMLElement[]): void => {
+    const keep = new Set(nodes);
+    for (const child of [...container.children] as HTMLElement[]) {
+      if (!keep.has(child)) child.remove();
+    }
+    nodes.forEach((node, index) => {
+      const at = container.children[index] as HTMLElement | undefined;
+      if (at !== node) container.insertBefore(node, at ?? null);
+    });
   };
 
   const renderEmpty = (mode: "empty" | "offline" | "error", message?: string): void => {
@@ -365,29 +531,33 @@ export function initRoster(): void {
 
   const announceRoster = (force = false): void => {
     if (!loaded) return;
+    const roster = members.filter((member) => !isAlly(member));
+    const allies = members.filter(isAlly);
     const signature = members
-      .map((member) => [member.id, member.name, member.school, member.role, member.motto, member.portrait ?? "", member.updatedAt ?? ""].join("\u0001"))
+      .map((member) => [member.id, member.name, member.school, member.role, member.motto, member.portrait ? "1" : "0", member.updatedAt ?? ""].join("\u0001"))
       .join("\u0002");
     if (!force && signature === announced) return;
     announced = signature;
     $$<HTMLElement>("[data-member-count]").forEach((el) => {
-      el.dataset.count = String(members.length);
-      el.textContent = String(members.length);
+      el.dataset.count = String(roster.length);
+      el.textContent = String(roster.length);
     });
     document.dispatchEvent(
       new CustomEvent("roster:change", {
         detail: {
-          members: members.map((member) => ({
+          members: [...roster, ...allies].map((member) => ({
             id: member.id,
+            kind: member.kind,
             name: member.name,
             school: member.school,
             role: member.role,
             motto: member.motto,
-            portrait: member.portrait ?? null,
+            /* 照片统一走 portraits() 的内存缓存，事件里不再复制 base64。 */
+            portrait: null,
           })),
-          portraitId: members.map((member) => member.id + ":" + (member.updatedAt ?? "")).join("|"),
+          versions: Object.fromEntries(members.map((member) => [member.id, portraitRev.get(member.id) ?? 0])),
           portrait: (id: string) => (store ? store.portrait(id) : Promise.resolve(null)),
-          portraits: (ids: string[]) =>
+          portraitThumbs: (ids: string[]) =>
             store ? store.portraits(ids) : Promise.resolve(new Map(ids.map((id) => [id, null]))),
         },
       }),
@@ -397,18 +567,45 @@ export function initRoster(): void {
 
   const render = (): void => {
     renderFilters();
-    list.replaceChildren();
+    const oldImages = [
+      ...$$<HTMLImageElement>("img[data-portrait-id]", list),
+      ...$$<HTMLImageElement>("img[data-portrait-id]", allyList),
+    ];
     list.classList.remove("is-loading");
-    list.hidden = members.length === 0;
+    const roster = members.filter((member) => !isAlly(member));
+    const allies = members.filter(isAlly);
+    list.hidden = roster.length === 0;
     filters.hidden = members.length === 0;
     if (members.length === 0) {
       renderEmpty("empty");
     } else {
       empty.hidden = true;
-      members.forEach((member, index) => list.append(buildCard(member, index)));
+    }
+    reconcile(list, roster.map((member, index) => cardFor(member, index)));
+    reconcile(allyList, allies.map((member, index) => cardFor(member, index, true)));
+
+    /* 只为真正离开文档的图解除观察，复用的卡面保持原观察状态。 */
+    for (const image of oldImages) {
+      if (!image.isConnected) portraitObserver?.unobserve(image);
+    }
+    const live = new Set(members.map((member) => member.id));
+    for (const id of cardCache.keys()) if (!live.has(id)) cardCache.delete(id);
+    for (const [id, images] of portraitSlots) {
+      const connected = images.filter((image) => image.isConnected);
+      if (connected.length) portraitSlots.set(id, connected);
+      else portraitSlots.delete(id);
     }
 
-    const total = members.length;
+    const kindReady = store?.supportsKind !== false;
+    allySection.hidden = !kindReady;
+    allyEmpty.hidden = allies.length > 0;
+    allyCount.textContent = pad(allies.length);
+    allyAdd.hidden = !(kindReady && store?.writable === true);
+    allyNote.textContent = kindReady
+      ? "不问出处，只记这一程同行；登记方式与百业成员相同。"
+      : "这一库还没有外援位：在 Supabase 里重跑 supabase/schema.sql 之后即可登记。";
+
+    const total = roster.length;
     if (store?.status === "unconfigured") {
       text(stateEl, total > 0 ? total + " 人 · 示例名册" : "云端名册未接通");
       text(modeEl, total > 0 ? "只读示例 · 尚未接通云端" : "名册未接通");
@@ -442,6 +639,7 @@ export function initRoster(): void {
     list.classList.add("is-loading");
     empty.hidden = true;
     filters.hidden = true;
+    allySection.hidden = true;
     for (let index = 0; index < 8; index += 1) {
       const item = document.createElement("li");
       item.className = "member member--ghost";
@@ -461,11 +659,12 @@ export function initRoster(): void {
       button.classList.toggle("is-on", on);
       button.setAttribute("aria-pressed", String(on));
     });
+    /* 筛选点一次就会遍历全部卡面：先建 id 索引，别在循环里 find 成 O(n²)。 */
+    const byId = new Map(members.map((member) => [member.id, member]));
     const toggle = (): void => {
-      $$<HTMLLIElement>(".member", list).forEach((item) => {
+      [...$$<HTMLLIElement>(".member", list), ...$$<HTMLLIElement>(".member", allyList)].forEach((item) => {
         if (item.classList.contains("member--ghost")) return;
-        const id = item.dataset.id;
-        const member = members.find((entry) => entry.id === id);
+        const member = item.dataset.id ? byId.get(item.dataset.id) : undefined;
         item.hidden = key !== FILTER_ALL && !(member?.playstyle.includes(key as Play) ?? false);
       });
     };
@@ -522,6 +721,7 @@ export function initRoster(): void {
 
   const fillDetail = (member: Member, index: number): void => {
     detailName.textContent = member.name;
+    detailKind.hidden = !isAlly(member);
     detailRole.textContent = member.role;
     detailSchool.replaceChildren();
     if (member.school) {
@@ -553,6 +753,7 @@ export function initRoster(): void {
       paintPortrait(member.portrait);
       return;
     }
+    /* 详情只认原图；portraitLoaded 是卡面缩略图，放大到详情会糊。 */
     if (portraits.has(member.id)) {
       paintPortrait(portraits.get(member.id) ?? null);
       return;
@@ -562,6 +763,7 @@ export function initRoster(): void {
     try {
       const source = (await store?.portrait(member.id)) ?? null;
       portraits.set(member.id, source);
+      portraitLoaded.set(member.id, source);
       if (current?.id === member.id) paintPortrait(source);
     } catch {
       if (current?.id === member.id) paintPortrait(null);
@@ -724,6 +926,7 @@ export function initRoster(): void {
       preview.append(document.createTextNode("未设"));
     }
     clearBtn.hidden = !(typeof value === "string" || (member !== null && value === undefined));
+    recropBtn.hidden = !(typeof value === "string" || Boolean(basePortrait));
   };
 
   const pickCheckbox = (play: Play, checked: boolean): void => {
@@ -731,17 +934,30 @@ export function initRoster(): void {
     if (input) input.checked = checked;
   };
 
-  const openForm = (mode: "create" | "edit", member?: Member): void => {
+  const openForm = (mode: "create" | "edit", member?: Member, kind: MemberKind = "member"): void => {
     formMode = mode;
     editing = member ?? null;
+    const nextKind: MemberKind = member ? member.kind : kind;
+    const allyForm = nextKind === "ally";
+    kindInput.value = nextKind;
     portraitValue = undefined;
+    portraitThumbValue = undefined;
+    basePortrait = member ? portraits.get(member.id) ?? null : null;
     form.reset();
     clearFormError();
     formNotice.hidden = store?.status !== "demo";
     formNotice.textContent = "本地演示：保存只在这台设备，不会同步给其他同袍。";
-    formKicker.textContent = mode === "create" ? "同袍录 · 新页" : "同袍录 · 改页";
-    formTitle.textContent = mode === "create" ? "登记入册" : "改这一页";
-    formSubmit.textContent = mode === "create" ? "写入名册" : "保存这一页";
+    formKicker.textContent = mode === "create"
+      ? (allyForm ? "同袍录 · 客位" : "同袍录 · 新页")
+      : (allyForm ? "同袍录 · 客位" : "同袍录 · 改页");
+    formTitle.textContent = mode === "create" ? (allyForm ? "外援登记" : "登记入册") : "改这一页";
+    formSubmit.textContent = mode === "create" ? (allyForm ? "写入客位" : "写入名册") : "保存这一页";
+    roleLabel.textContent = allyForm ? "客位身份" : "百业职位";
+    const allyOption = roleSelect.querySelector<HTMLOptionElement>("option[data-ally-role]");
+    $$<HTMLOptionElement>("option", roleSelect).forEach((option) => {
+      option.hidden = allyForm ? option !== allyOption : option === allyOption;
+    });
+    roleSelect.disabled = allyForm;
     confirmRow.hidden = mode !== "create";
     guildRow.hidden = mode !== "create";
     codeLabel.textContent = mode === "create" ? "设置本人密语" : "本人密语";
@@ -750,7 +966,7 @@ export function initRoster(): void {
     code2Input.value = "";
     guildInput.value = "";
     nameInput.value = member?.name ?? "";
-    roleSelect.value = member?.role ?? "社众";
+    roleSelect.value = member?.role ?? (allyForm ? ALLY_ROLE : "社众");
     const initialSchools = parseSchoolSelection(member?.school ?? "") ?? [];
     $$<HTMLInputElement>('input[name="school"]', form).forEach((input) => {
       input.checked = initialSchools.some((name) => name === input.value);
@@ -780,8 +996,9 @@ export function initRoster(): void {
     const schools = $$<HTMLInputElement>('input[name="school"]:checked', form).map((input) => input.value);
     return {
       draft: {
+        kind: read("kind") === "ally" ? "ally" : "member",
         name: read("name"),
-        role: read("role") as Role,
+        role: (read("kind") === "ally" ? ALLY_ROLE : read("role")) as Role,
         school: joinSchools(schools),
         power: Number.isFinite(power) ? power : 0,
         explore: Number.isFinite(explore) ? explore : 0,
@@ -840,19 +1057,31 @@ export function initRoster(): void {
     try {
       if (formMode === "create") {
         const payload: MemberDraft = { ...draft };
-        if (typeof portraitValue === "string") payload.portrait = portraitValue;
+        if (typeof portraitValue === "string") {
+          payload.portrait = portraitValue;
+          if (typeof portraitThumbValue === "string") payload.portraitThumb = portraitThumbValue;
+        }
         await store.create(payload, code, guild);
         closeForm();
         await reloadAfterChange();
         showToast("「" + draft.name + "」已写入名册。");
       } else if (editing) {
         const patch: MemberPatch = { ...draft };
-        if (portraitValue !== undefined) patch.portrait = portraitValue;
+        if (portraitValue !== undefined) {
+          patch.portrait = portraitValue;
+          patch.portraitThumb = portraitValue === null ? null : portraitThumbValue;
+        }
         await store.update(editing.id, patch, code);
         portraits.delete(editing.id);
+        portraitLoaded.delete(editing.id);
+        portraitSlots.delete(editing.id);
+        /* 照片增删已在本地记下，刷新名单时不必再问一次「谁有照片」。 */
+        if (portraitValue === null) portraitIds.delete(editing.id);
+        else if (typeof portraitValue === "string") portraitIds.add(editing.id);
+        if (portraitValue !== undefined) portraitRev.set(editing.id, ++portraitSeq);
         const nextPortrait = portraitValue;
         closeForm();
-        await reloadAfterChange();
+        await reloadAfterChange(false);
         const fresh = members.find((entry) => entry.id === editing?.id);
         if (detail.open && fresh) {
           current = fresh;
@@ -919,10 +1148,14 @@ export function initRoster(): void {
       const member = deleteTarget;
       await store.remove(member.id, deleteCode.value, phraseInput.value.trim());
       portraits.delete(member.id);
+      portraitLoaded.delete(member.id);
+      portraitSlots.delete(member.id);
+      portraitRev.delete(member.id);
       if (deleteDialog.open) deleteDialog.close();
       if (detail.open) detail.close();
       deleteTarget = null;
-      await reloadAfterChange();
+      portraitIds.delete(member.id);
+      await reloadAfterChange(false);
       showToast("「" + member.name + "」已除名。江湖路远，有缘再见。");
     } catch (error) {
       deleteError.textContent = errorText(error);
@@ -935,13 +1168,31 @@ export function initRoster(): void {
 
   /* ---------------- 数据 ---------------- */
 
-  const reloadAfterChange = async (): Promise<void> => {
+  /* 名单与「谁有照片」并行取；照片本体不进名单，避免首屏背上几百 KB。 */
+  let portraitIds = new Set<string>();
+
+  const fetchRoster = async (withPortraits = true): Promise<void> => {
+    if (!store) return;
+    const list = store.list();
+    if (!withPortraits) {
+      /* 增删改照片时本地集合已经同步，跳过「谁有照片」这条多余查询。 */
+      members = await list;
+      return;
+    }
+    const [rows, hasPortrait] = await Promise.all([
+      list,
+      store.portraitIndex().catch(() => new Set<string>()),
+    ]);
+    members = rows;
+    portraitIds = hasPortrait;
+  };
+
+  const reloadAfterChange = async (withPortraits = true): Promise<void> => {
     if (!store) return;
     try {
-      members = await store.list();
+      await fetchRoster(withPortraits);
       loaded = true;
       render();
-      announceRoster(true);
     } catch (error) {
       showToast("改动已提交，但名册没刷新：" + errorText(error));
     }
@@ -951,10 +1202,9 @@ export function initRoster(): void {
     if (!store) return;
     if (showSkeleton) skeleton();
     try {
-      members = await store.list();
+      await fetchRoster();
       loaded = true;
       render();
-      announceRoster(true);
     } catch (error) {
       if (!loaded) renderError(error);
       else showToast("名册没刷新：" + errorText(error));
@@ -980,6 +1230,7 @@ export function initRoster(): void {
   /* ---------------- 事件 ---------------- */
 
   addBtn.addEventListener("click", () => openForm("create"));
+  allyAdd.addEventListener("click", () => openForm("create", undefined, "ally"));
   retryBtn.addEventListener("click", () => void boot());
 
   filters.addEventListener("click", (event) => {
@@ -990,7 +1241,7 @@ export function initRoster(): void {
     applyFilter(button.dataset.filter, true);
   });
 
-  list.addEventListener("click", (event) => {
+  const onCardClick = (event: Event): void => {
     const target = event.target;
     if (!(target instanceof Element)) return;
     const button = target.closest<HTMLButtonElement>(".member__btn");
@@ -998,7 +1249,10 @@ export function initRoster(): void {
     const item = button.closest<HTMLLIElement>(".member");
     const member = members.find((entry) => entry.id === item?.dataset.id);
     if (member) openMember(member, button);
-  });
+  };
+
+  list.addEventListener("click", onCardClick);
+  allyList.addEventListener("click", onCardClick);
 
   need<HTMLButtonElement>("[data-member-close]", detail).addEventListener("click", () => detail.close());
   detail.addEventListener("click", (event) => {
@@ -1021,18 +1275,46 @@ export function initRoster(): void {
   pickBtn.addEventListener("click", () => fileInput.click());
   clearBtn.addEventListener("click", () => {
     portraitValue = null;
+    portraitThumbValue = null;
+    basePortrait = null;
     paintUpload(null, editing);
   });
+  recropBtn.addEventListener("click", async () => {
+    const source = typeof portraitValue === "string" ? portraitValue : basePortrait;
+    if (!source) return;
+    const label = recropBtn.textContent ?? "重裁";
+    recropBtn.disabled = true;
+    recropBtn.textContent = "裁切中…";
+    clearFormError();
+    try {
+      const next = await cropPortrait(source);
+      if (next !== null) {
+        portraitValue = next.full;
+        portraitThumbValue = next.thumb;
+        paintUpload(portraitValue, editing);
+      }
+    } catch (error) {
+      setFormError(errorText(error));
+    } finally {
+      recropBtn.disabled = false;
+      recropBtn.textContent = label;
+    }
+  });
+
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
     const label = pickBtn.textContent ?? "选一张";
     pickBtn.disabled = true;
-    pickBtn.textContent = "处理中…";
+    pickBtn.textContent = "裁切中…";
     clearFormError();
     try {
-      portraitValue = await fileToPortrait(file);
-      paintUpload(portraitValue, editing);
+      const next = await cropPortrait(file);
+      if (next !== null) {
+        portraitValue = next.full;
+        portraitThumbValue = next.thumb;
+        paintUpload(portraitValue, editing);
+      }
     } catch (error) {
       setFormError(errorText(error));
     } finally {

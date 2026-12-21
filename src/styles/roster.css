@@ -171,6 +171,9 @@
 .chip:hover { border-color: rgba(255, 246, 232, 0.4); color: var(--white); }
 .chip.is-on { background: var(--cyan); border-color: var(--cyan); color: #1a0f06; font-weight: 700; }
 .chip.is-on span { color: #1a0f06; opacity: 0.7; }
+/* PVP 标签：左侧一道金线做分类记号，选中时压到深色上。 */
+.chip[data-family="pvp"] { box-shadow: inset 2px 0 0 rgba(198, 160, 92, 0.6); }
+.chip[data-family="pvp"].is-on { box-shadow: inset 2px 0 0 rgba(20, 16, 11, 0.55); }
 
 .roster__scroll {
   flex: 1;
@@ -222,6 +225,38 @@
   box-shadow: 0 14px 40px rgba(16, 10, 4, 0.5), inset 0 0 26px rgba(192, 138, 88, 0.12);
   transform: translateY(-3px);
 }
+
+/* 卡面外框：3px 外飘细线 + 4px 内衬线 + 四角金线，纸面裱框的层次。 */
+.member__btn {
+  outline: 1px solid rgba(198, 160, 92, 0.13);
+  outline-offset: 3px;
+}
+.member__btn:hover,
+.member__btn:focus-visible,
+.member__btn.is-open { outline-color: rgba(198, 160, 92, 0.42); }
+.member__btn::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: 3;
+  border: 1px solid rgba(255, 246, 232, 0.09);
+  background:
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) left top / 9px 1px no-repeat,
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) left top / 1px 9px no-repeat,
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) right top / 9px 1px no-repeat,
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) right top / 1px 9px no-repeat,
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) left bottom / 9px 1px no-repeat,
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) left bottom / 1px 9px no-repeat,
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) right bottom / 9px 1px no-repeat,
+    linear-gradient(rgba(198, 160, 92, 0.55), rgba(198, 160, 92, 0.55)) right bottom / 1px 9px no-repeat;
+  opacity: 0.72;
+  pointer-events: none;
+  transition: border-color 0.45s ease, opacity 0.45s ease;
+}
+.member__btn:hover::before,
+.member__btn:focus-visible::before,
+.member__btn.is-open::before { border-color: rgba(198, 160, 92, 0.34); opacity: 1; }
+.member__btn.has-portrait::before { border-color: rgba(198, 160, 92, 0.26); }
 .member__no {
   font-family: var(--font-mono);
   font-size: 0.58rem;
@@ -245,19 +280,82 @@
   transition: letter-spacing 0.6s var(--ease), color 0.4s ease;
 }
 .member__btn:hover .member__name { letter-spacing: 0.3em; color: var(--cyan-2); }
+
+/* 有照片的卡：画面压过昵称，上下压暗保证编号与身份行可读。 */
+.member--portrait .member__btn { justify-content: space-between; }
+/* 照片尚未解码时先给一块暗底，避免出现空白卡面。 */
+.has-portrait .member__btn {
+  background: linear-gradient(168deg, rgba(62, 55, 46, 0.92), rgba(24, 22, 19, 0.96));
+}
+.member__portrait {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  filter: grayscale(1) contrast(1.05) brightness(0.82) sepia(0.08);
+  transform: scale(1.02);
+  opacity: 0;
+  transition: opacity 0.7s var(--ease), transform 0.8s var(--ease), filter 0.6s ease;
+}
+.member__portrait.is-ready { opacity: 1; }
+.member__btn.has-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 9, 7, 0.62),
+    rgba(11, 9, 7, 0.12) 32%,
+    rgba(11, 9, 7, 0.05) 46%,
+    rgba(11, 9, 7, 0.78) 82%,
+    rgba(11, 9, 7, 0.94)
+  );
+  pointer-events: none;
+}
+.member__btn.has-portrait .member__no,
+.member__btn.has-portrait .member__role {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 8px rgba(8, 6, 4, 0.9);
+}
+.member__btn.has-portrait .member__no { color: rgba(255, 246, 232, 0.62); }
+.member__btn.has-portrait .member__role { color: rgba(245, 237, 224, 0.76); }
+.member__btn.has-portrait:hover .member__portrait,
+.member__btn.has-portrait:focus-visible .member__portrait {
+  transform: scale(1.06);
+  filter: grayscale(0.4) contrast(1.02) brightness(0.96) sepia(0.04);
+}
 .member__role {
   font-size: 0.6rem;
   line-height: 1.6;
   letter-spacing: 0.08em;
   text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 4px;
+  max-width: 100%;
   color: rgba(245, 237, 224, 0.48);
-  white-space: nowrap;
   transition: opacity 0.35s ease, color 0.4s ease;
 }
 .member__btn:hover .member__role, .member__btn.is-open .member__role { opacity: 0; }
+.member__school {
+  flex-basis: 100%;
+  font-size: 0.54rem;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  color: rgba(245, 237, 224, 0.46);
+  white-space: nowrap;
+}
 .member__more {
   position: absolute;
   inset: auto 0 0;
+  z-index: 2;
   padding: 34px 10px 11px;
   background: linear-gradient(180deg, transparent, rgba(11, 9, 7, 0.96) 46%);
   text-align: center;
@@ -305,6 +403,93 @@
 .roster__empty h3 { font-family: var(--font-cn); font-size: 1.14rem; font-weight: 600; letter-spacing: 0.16em; color: var(--white); }
 .roster__empty p { max-width: 30em; font-size: 0.82rem; line-height: 1.9; color: rgba(245, 237, 224, 0.56); text-wrap: pretty; }
 .roster__empty .pbtn { margin-top: 8px; }
+
+/* ---------- 客位 · 外援 ---------- */
+.roster-ally {
+  flex: 0 0 auto;
+  margin-top: 10px;
+  padding: 14px 16px 2px 2px;
+  border-top: 1px solid var(--line-soft);
+}
+.roster-ally__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.roster-ally__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-cn);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--white);
+}
+.roster-ally__title span {
+  padding: 1px 6px;
+  border: 1px solid rgba(198, 160, 92, 0.5);
+  border-radius: 2px;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+}
+.roster-ally__title b {
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: rgba(245, 237, 224, 0.42);
+}
+.roster-ally__note {
+  flex: 1 1 15em;
+  min-width: 0;
+  font-size: 0.76rem;
+  line-height: 1.7;
+  color: rgba(245, 237, 224, 0.45);
+}
+.roster-ally__add {
+  margin-left: auto;
+  padding: 5px 12px;
+  font-size: 0.76rem;
+}
+.roster-ally__empty {
+  margin: 2px 0 8px;
+  padding: 14px 16px;
+  border: 1px dashed rgba(198, 160, 92, 0.28);
+  border-radius: 3px;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: rgba(245, 237, 224, 0.45);
+}
+.member--ally .member__btn {
+  position: relative;
+  border-style: dashed;
+  border-color: rgba(198, 160, 92, 0.34);
+  background: linear-gradient(180deg, rgba(198, 160, 92, 0.07), rgba(16, 13, 10, 0.62));
+}
+.member--ally .member__btn:hover { border-color: var(--gold); }
+.member--ally .member__no { color: var(--gold); }
+.member--ally .member__name { font-size: 1.08rem; }
+.member__seal {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  padding: 4px 2px;
+  border: 1px solid rgba(198, 160, 92, 0.45);
+  border-radius: 2px;
+  writing-mode: vertical-rl;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+  opacity: 0.85;
+}
+@media (max-width: 560px) {
+  .roster-ally { padding-right: 0; }
+  .roster-ally__note { flex-basis: 100%; }
+  .roster-ally__add { margin-left: 0; }
+}
 
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {

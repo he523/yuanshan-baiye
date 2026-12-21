@@ -13,12 +13,14 @@ type Shot = {
   alt: string;
   /** 同袍影集里的成员 id；静态 seed 没有 */
   id?: string;
+  portraitId?: string;
 };
 
 type RosterMember = {
   id: string;
   name: string;
   school?: string;
+  kind?: string;
   role: string;
   motto: string;
 };
@@ -26,8 +28,9 @@ type RosterMember = {
 type RosterDetail = {
   members: RosterMember[];
   portrait?: (id: string) => Promise<string | null>;
-  portraits?: (ids: string[]) => Promise<Map<string, string | null>>;
-  portraitId?: string;
+  portraitThumbs?: (ids: string[]) => Promise<Map<string, string | null>>;
+  /** 只随「照片换过」递增的版本号；改名字/签名不会让整墙重下图片。 */
+  versions?: Record<string, number>;
 };
 
 const pad2 = (value: number): string => String(value).padStart(2, "0");
@@ -64,37 +67,6 @@ const memberPoster = (member: RosterMember): string => {
 
 /** 墙上最多为多少人换真实形象照：格子只有 ~180px，再多也看不出来。 */
 const TILE_FETCH_CAP = 20;
-const TILE_SIDE = 240;
-
-/**
- * 把 900px 的形象照缩成 240px 缩略图。
- * 二十几个格子直接挂原图，等于一口气解码十几 MB 位图；缩略图每张只有几十 KB。
- * 任何一步失败都退回原图，功能不受影响。
- */
-const makeThumb = (source: string): Promise<string> =>
-  new Promise((resolve) => {
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = () => {
-      const width = TILE_SIDE;
-      const height = Math.max(1, Math.round((image.naturalHeight / Math.max(1, image.naturalWidth)) * width));
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext("2d");
-      if (!context) {
-        resolve(source);
-        return;
-      }
-      context.drawImage(image, 0, 0, width, height);
-      const webp = canvas.toDataURL("image/webp", 0.72);
-      canvas.width = 0;
-      canvas.height = 0;
-      resolve(webp.startsWith("data:image/webp") ? webp : source);
-    };
-    image.onerror = () => resolve(source);
-    image.src = source;
-  });
 
 /**
  * 05 · 影集
@@ -135,8 +107,10 @@ export function initGallery(): void {
   let shots: Shot[] = [...baseShots];
   let memberShots: Shot[] = [];
   let memberRequest = 0;
-  let portraitVersion = "";
+  let portraitVersions = new Map<string, number>();
   const portraitCache = new Map<string, string | null>();
+  /* 详情原图入口：roster:change 时由 roster 注入；先声明，避免 gallery:ready 同步回包时撞 TDZ。 */
+  let detailPortrait: (shot: Shot) => Promise<string | null> = async () => null;
   const thumbs = new Map<string, string>();
   let portraitBatch: { key: string; promise: Promise<Map<string, string | null>> } | null = null;
 
@@ -193,75 +167,147 @@ export function initGallery(): void {
   const rowCount = (): number => (mobileRows.matches ? 5 : 4);
   let builtRows = 0;
   let builtShots = 0;
+  let builtLabels = "";
+  let builtGeometry = "";
+  /* index → 该格在四/五行里的所有副本；paintShot 不再扫整墙。 */
+  let tileIndex = new Map<number, HTMLElement[]>();
+
+  /**
+   * 前三行（移动端前四行）只放同袍，最后一行只放静态主图。
+   * 行数与每行格数按容器实测算，人少时在行内循环铺满，人还没回来时整面墙先铺主图。
+   */
+  let buildToken = 0;
 
   const buildRows = (count = rowCount()): void => {
+    const token = ++buildToken;
+    /* 先把 rows 容器点亮（display:none 时量出来全是 0）：
+       否则一组会一路补到 64 格，--dur 还会被算成 0s，整面墙就定住了。 */
+    montage.classList.add("is-enhanced");
     rowsEl.replaceChildren();
     const stageWidth = Math.max(320, stage.clientWidth);
-    const rowHeight = Math.max(72, (stage.clientHeight - (count - 1) * 12) / count);
-    const minFill = Math.max(7, Math.ceil(stageWidth / (rowHeight * 1.25)) + 2);
-    const perRow = Math.max(minFill, Math.ceil(shots.length / count));
-    for (let rowIndex = 0; rowIndex < count; rowIndex += 1) {
+    const memberRows = memberShots.length > 0 ? Math.max(1, count - 1) : 0;
+    /* 每行从名册的不同位置起转，一行里就不会老看到同样几个人。 */
+    const memberStride = memberRows > 0 ? Math.max(1, Math.ceil(memberShots.length / memberRows)) : 0;
+    builtRows = count;
+    builtGeometry = count + "|" + Math.round(stageWidth) + "x" + Math.round(stage.clientHeight);
+    builtShots = shots.length;
+    builtLabels = shots.map((shot) => shot.cap + "\u00b7" + shot.sub).join("|");
+    tileIndex = new Map();
+
+    const buildRow = (rowIndex: number, done: () => void): void => {
+      const useMembers = rowIndex < memberRows;
+      const pool = useMembers ? memberShots : baseShots;
+      /* 同袍按行顺次取：同一个人不会在一行里挨着出现；静态图只占一行，按原顺序铺。 */
+      const start = useMembers ? rowIndex * memberStride : 0;
       const row = document.createElement("div");
       row.className = "montage__row";
+      row.dataset.source = useMembers ? "members" : "default";
       const track = document.createElement("div");
       track.className = "montage__track";
-      const pace = prefersReducedMotion() ? 1.8 : 1;
-      track.style.setProperty("--dur", ((56 + rowIndex * 10) * pace).toFixed(1) + "s");
       track.style.setProperty("--offset", String(rowIndex * 43) + "px");
 
       const set = document.createElement("div");
       set.className = "montage__set";
-      for (let position = 0; position < perRow; position += 1) {
-        const shot = shots[(rowIndex * perRow + position) % shots.length];
-        set.append(makeTile(shot, position));
-      }
-
-      const clone = set.cloneNode(true) as HTMLElement;
-      clone.setAttribute("aria-hidden", "true");
-      clone.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
-        button.tabIndex = -1;
-      });
-
-      track.append(set, clone);
+      /* 先挂进文档再量：脱开的节点 getBoundingClientRect() 是 0，只能退回猜一个宽度。 */
+      track.append(set);
       row.append(track);
       rowsEl.append(row);
-    }
-    builtRows = count;
-    builtShots = shots.length;
-    montage.classList.add("is-enhanced");
+      /* 量出第一格的真实宽度（人物卡 --ar 0.58、主图卡 1.5，一个比例算不准），
+         再按宽度铺满视口：铺不满时克隆的接缝会落在屏幕中间，循环一眼就看出来。 */
+      set.append(makeTile(pool[start % pool.length], 0));
+      /* 只量一次：格子宽度是固定的，算出要几格后分批补齐，避免单帧长任务。 */
+      const tileWidth = Math.max(1, set.getBoundingClientRect().width);
+      const needed = Math.min(64, Math.max(1, Math.ceil((stageWidth + 8) / tileWidth) + 1));
+      let position = 1;
+
+      const finish = (): void => {
+        /* 无缝循环靠「一组 + 一份克隆」：一组正好比整轮多 1 格时，
+           克隆的第一格会和本组最后一格是同一个人，接缝处就并排站着两张一样的卡。 */
+        if (pool.length > 1 && set.childElementCount % pool.length === 1) {
+          set.append(makeTile(pool[(start + set.childElementCount) % pool.length], set.childElementCount));
+        }
+
+        const clone = set.cloneNode(true) as HTMLElement;
+        clone.setAttribute("aria-hidden", "true");
+        clone.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
+          button.tabIndex = -1;
+        });
+
+        track.append(clone);
+
+        /* 速度按像素算：一组变长后仍保持同一股流速，不会因为窗口高矮忽快忽慢。 */
+        const pace = prefersReducedMotion() ? 1.8 : 1;
+        const speed = 20 + rowIndex * 2;
+        /* 宽度量不到时退回一个稳妥的时长，宁可慢一点也不能 0s（0s + infinite = 不动）。 */
+        const width = tileWidth * set.childElementCount;
+        const seconds = width > 16 ? (width / speed) * pace : 64 + rowIndex * 4;
+        track.style.setProperty("--dur", seconds.toFixed(1) + "s");
+
+        row.querySelectorAll<HTMLElement>("[data-montage-item]").forEach((tile) => {
+          const index = Number(tile.dataset.index);
+          const bucket = tileIndex.get(index);
+          if (bucket) bucket.push(tile);
+          else tileIndex.set(index, [tile]);
+        });
+        done();
+      };
+
+      const fill = (): void => {
+        if (token !== buildToken) return;
+        const end = Math.min(needed, position + 8);
+        while (position < end) {
+          set.append(makeTile(pool[(start + position) % pool.length], position));
+          position += 1;
+        }
+        if (position < needed) {
+          requestAnimationFrame(fill);
+          return;
+        }
+        finish();
+      };
+
+      requestAnimationFrame(fill);
+    };
+
+    const buildNext = (rowIndex: number): void => {
+      if (token !== buildToken || rowIndex >= count) return;
+      buildRow(rowIndex, () => buildNext(rowIndex + 1));
+    };
+    buildNext(0);
   };
 
-  /** 同一批 id 只发一次请求；null 也缓存，避免反复查空。 */
+  /** 同一批 id 只发一次缩略图请求；null 也缓存，避免反复查空。 */
   const loadPortraitBatch = async (ids: string[], detail: RosterDetail): Promise<void> => {
-    const missing = Array.from(new Set(ids)).filter((id) => !portraitCache.has(id));
+    const missing = Array.from(new Set(ids)).filter((id) => !thumbs.has(id));
     if (missing.length === 0) return;
     const key = missing.slice().sort().join("\u0001");
     let promise = portraitBatch?.key === key ? portraitBatch.promise : null;
     if (!promise) {
-      promise = detail.portraits
-        ? detail.portraits(missing)
-        : Promise.all(
-            missing.map(async (id) => {
-              try {
-                return [id, (await detail.portrait?.(id)) ?? null] as const;
-              } catch {
-                return [id, null] as const;
-              }
-            }),
-          ).then((entries) => new Map(entries));
+      promise = detail.portraitThumbs
+        ? detail.portraitThumbs(missing)
+        : Promise.resolve(new Map<string, string | null>(missing.map((id) => [id, null])));
       const current = promise;
       portraitBatch = { key, promise: current };
       void current.finally(() => {
         if (portraitBatch?.promise === current) portraitBatch = null;
       }).catch(() => undefined);
     }
-    const map = await promise.catch(() => new Map<string, string | null>());
-    for (const id of missing) portraitCache.set(id, map.get(id) ?? null);
+    let map: Map<string, string | null>;
+    try {
+      map = await promise;
+    } catch {
+      /* 网络失败不写 null：下次进影集还能重试，不会把临时错误钉成「没有照片」。 */
+      return;
+    }
+    for (const id of missing) {
+      const value = map.get(id) ?? null;
+      if (value) thumbs.set(id, value);
+    }
   };
 
   /** 只换某张格子的图，不重建整面墙：重建会打断流动、重排整屏 DOM。 */
   const paintShot = (shot: Shot): void => {
-    const tiles = rowsEl.querySelectorAll<HTMLElement>('[data-montage-item][data-index="' + shot.index + '"]');
+    const tiles = tileIndex.get(shot.index) ?? [];
     tiles.forEach((tile) => {
       const image = tile.querySelector<HTMLImageElement>("img");
       if (!image || image.getAttribute("src") === shot.src) return;
@@ -271,25 +317,28 @@ export function initGallery(): void {
   };
 
   const memberShot = (member: RosterMember, index: number): Shot => {
-    const portrait = portraitCache.get(member.id) ?? null;
-    const hasPortrait = typeof portrait === "string" && portrait.length > 0;
     const thumb = thumbs.get(member.id);
+    const hasThumb = typeof thumb === "string" && thumb.length > 0;
     const hash = Array.from(member.name).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    /* 无照片时字印 SVG 只生成一次：它同时用于大图与格子，重复生成纯属白算。 */
+    const poster = hasThumb ? "" : memberPoster(member);
     return {
       index: baseShots.length + index,
       id: member.id,
+      portraitId: member.id,
       cap: member.name,
       sub: [member.school, member.role].filter(Boolean).join(" · "),
       note: member.motto || "远山同袍，山中留影。",
-      full: hasPortrait ? portrait : memberPoster(member),
+      /* 先拿缩略图占位；只有打开详情时才用 portrait() 换 900px 原图。 */
+      full: thumb ?? poster,
       shape: ["portrait", "tall", "square"][index % 3],
       tilt: String(((hash % 9) - 4).toFixed(1)),
-      src: thumb ?? (hasPortrait ? portrait : memberPoster(member)),
-      alt: member.name + (thumb || hasPortrait ? "的形象照" : "的流派字印"),
+      src: thumb ?? poster,
+      alt: member.name + (hasThumb ? "的形象照" : "的流派字印"),
     };
   };
 
-  /** 逐张把真实形象照换成 240px 缩略图；只认最新一轮请求，旧的回包直接丢弃。 */
+  /** 只取 240px 缩略图铺格子；原图留到打开详情那一刻再取。 */
   const upgradeTiles = async (detail: RosterDetail, token: number): Promise<void> => {
     const targets = memberShots.slice(0, TILE_FETCH_CAP);
     const ids = targets.map((shot) => shot.id).filter((id): id is string => typeof id === "string");
@@ -298,12 +347,9 @@ export function initGallery(): void {
     for (const shot of targets) {
       if (token !== memberRequest) return;
       const id = shot.id;
-      const portrait = id ? portraitCache.get(id) ?? null : null;
-      if (!id || !portrait) continue;
-      const thumb = thumbs.get(id) ?? (await makeThumb(portrait));
-      if (token !== memberRequest) return;
-      thumbs.set(id, thumb);
-      shot.full = portrait;
+      const thumb = id ? thumbs.get(id) : undefined;
+      if (!id || !thumb) continue;
+      shot.full = thumb;
       shot.src = thumb;
       shot.alt = shot.cap + "的形象照";
       if (builtShots === shots.length) paintShot(shot);
@@ -312,18 +358,37 @@ export function initGallery(): void {
 
   const syncMemberFlood = (detail: RosterDetail): void => {
     const token = ++memberRequest;
-    if (detail.portraitId !== undefined && detail.portraitId !== portraitVersion) {
-      portraitVersion = detail.portraitId;
-      portraitCache.clear();
-      thumbs.clear();
+    detailPortrait = async (shot) =>
+      shot.portraitId && detail.portrait ? detail.portrait(shot.portraitId) : null;
+    if (detail.versions) {
+      const versions = detail.versions;
+      /* 只淘汰照片版本变了的 id；名单里消失的 id 一并清掉。 */
+      for (const [id, version] of Object.entries(versions)) {
+        if ((portraitVersions.get(id) ?? 0) !== version) {
+          portraitCache.delete(id);
+          thumbs.delete(id);
+        }
+      }
+      for (const id of portraitVersions.keys()) {
+        if (!(id in versions)) {
+          portraitCache.delete(id);
+          thumbs.delete(id);
+        }
+      }
+      portraitVersions = new Map(Object.entries(versions));
     }
     memberShots = detail.members.map((member, index) => memberShot(member, index));
-    shots = [...baseShots, ...memberShots];
+    /* 同袍在前、静态主图在后：这个顺序同时决定格子编号与「点哪张开哪张」的索引。 */
+    shots = [...memberShots, ...baseShots];
+    shots.forEach((shot, position) => {
+      shot.index = position;
+    });
     if (totalEl) totalEl.textContent = String(shots.length);
     if (framesEl) framesEl.textContent = String(shots.length);
     /* 先用地板字印把人铺满（名字、流派、位置都在），真实形象照随后逐张换上。 */
-    if (builtRows === 0 || builtShots !== shots.length) buildRows();
-    else shots.forEach(paintShot);
+    const labels = shots.map((shot) => shot.cap + "\u00b7" + shot.sub).join("|");
+    if (builtRows === 0 || builtShots !== shots.length || builtLabels !== labels) buildRows();
+    else shots.forEach((shot) => paintShot(shot));
     void upgradeTiles(detail, token);
   };
 
@@ -348,6 +413,22 @@ export function initGallery(): void {
 
   motionQuery.addEventListener("change", syncMotion);
 
+  /* 进场前这块屏幕还是 display:none，量到的宽度是 0，行高会退回 72px 的下限，铺不满；
+     等它真正显示出来（或窗口改大小）再按真实尺寸重排一次。 */
+  if (typeof ResizeObserver === "function") {
+    let retimer = 0;
+    const watchStage = new ResizeObserver(() => {
+      window.clearTimeout(retimer);
+      retimer = window.setTimeout(() => {
+        if (!montage.classList.contains("is-enhanced")) return;
+        const next = rowCount();
+        const geometry = next + "|" + Math.round(Math.max(320, stage.clientWidth)) + "x" + Math.round(stage.clientHeight);
+        if (geometry !== builtGeometry) buildRows(next);
+      }, 160);
+    });
+    watchStage.observe(stage);
+  }
+
   const detailImg = $<HTMLImageElement>("[data-montage-img]", dialog);
   const detailBlur = $<HTMLElement>("[data-montage-blur]", dialog);
   const detailVisual = $<HTMLElement>(".mcard__visual", dialog);
@@ -367,6 +448,29 @@ export function initGallery(): void {
   let closing = false;
   let closeTimer = 0;
 
+  const loadFullPortrait = async (shot: Shot): Promise<void> => {
+    if (!shot.portraitId) return;
+    const id = shot.portraitId;
+    const cached = portraitCache.get(id);
+    if (cached !== undefined) {
+      if (cached && shots[current] === shot) {
+        detailImg.src = cached;
+        detailBlur.style.backgroundImage = 'url("' + cached + '")';
+      }
+      return;
+    }
+    try {
+      const full = (await detailPortrait(shot)) ?? null;
+      portraitCache.set(id, full);
+      if (full && shots[current] === shot) {
+        detailImg.src = full;
+        detailBlur.style.backgroundImage = 'url("' + full + '")';
+      }
+    } catch {
+      /* 原图取不到就继续用缩略图，不打断详情。 */
+    }
+  };
+
   const render = (index: number): void => {
     const total = shots.length;
     current = ((index % total) + total) % total;
@@ -383,11 +487,14 @@ export function initGallery(): void {
     void detailVisual.offsetWidth;
     detailVisual.classList.add("is-swapping");
 
+    /* 详情先用缩略图立即出画，原图异步换入；相邻页只预载缩略图，不再预取两张 900px。 */
+    void loadFullPortrait(shot);
     const next = shots[(current + 1) % total];
     const prev = shots[(current - 1 + total) % total];
     for (const shotNext of [next, prev]) {
+      if (!shotNext.src || shotNext.src.startsWith("data:image/svg")) continue;
       const preload = new Image();
-      preload.src = shotNext.full;
+      preload.src = shotNext.src;
     }
   };
 

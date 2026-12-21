@@ -1,4 +1,5 @@
 import { initChrome } from "./modules/header";
+import { initIntro } from "./modules/intro";
 import { initDeck } from "./modules/deck";
 import { splitTitles } from "./modules/reveal";
 import { initSnow } from "./modules/snow";
@@ -6,6 +7,7 @@ import { ambience } from "./modules/audio";
 import { initCredits } from "./modules/credits";
 import { $, $$ } from "./modules/util";
 import { showToast } from "./modules/toast";
+import { loadScreenFonts } from "./modules/fonts";
 import {
   applyFxPref,
   isCalm,
@@ -26,9 +28,10 @@ let currentScreen = "index";
 
 let stopSnow2D: (() => void) | null = null;
 let snow3dActive = false;
+let introDone = false;
 
 function startSnow2D(): void {
-  if (stopSnow2D || snow3dActive || fxPref === "off" || !snowCanvas || currentScreen !== "index") return;
+  if (!introDone || stopSnow2D || snow3dActive || fxPref === "off" || !snowCanvas || currentScreen !== "index") return;
   stopSnow2D = initSnow(snowCanvas);
 }
 
@@ -129,7 +132,27 @@ type DeferredPanel = { selector: string; load: () => Promise<() => void>; done: 
 const panels: DeferredPanel[] = [
   { selector: "[data-tabs]", load: () => import("./modules/tabs").then((m) => m.initTabs), done: false },
   { selector: "[data-weekly]", load: () => import("./modules/weekly").then((m) => m.initWeekly), done: false },
-  { selector: "[data-roster], [data-member-count], [data-gallery]", load: () => import("./modules/roster").then((m) => m.initRoster), done: false },
+  /* 人数单独走一条轻量 GET，不把整册拖进首页；名册模块只由名册页/影集页加载。
+     首页的标题数字不在首屏绘制路径上：等浏览器空闲再连库，别和 hero 图抢连接。 */
+  {
+    selector: "[data-member-count]",
+    load: () =>
+      new Promise<() => void>((resolve) => {
+        const start = (): void => {
+          import("./modules/members/count")
+            .then((m) => m.initMemberCount)
+            .then(resolve)
+            .catch(() => resolve(() => undefined));
+        };
+        const idle = window.requestIdleCallback as
+          | ((callback: () => void, options?: { timeout: number }) => number)
+          | undefined;
+        if (idle) idle(start, { timeout: 2200 });
+        else window.setTimeout(start, 900);
+      }),
+    done: false,
+  },
+  { selector: "[data-roster], [data-gallery]", load: () => import("./modules/roster").then((m) => m.initRoster), done: false },
   { selector: "[data-gallery]", load: () => import("./modules/gallery").then((m) => m.initGallery), done: false },
   { selector: "[data-accordion]", load: () => import("./modules/accordion").then((m) => m.initAccordion), done: false },
 ];
@@ -166,6 +189,7 @@ function runDeferred(id: string): void {
 }
 function onScreenCommit(id: string): void {
   currentScreen = id;
+  loadScreenFonts(id);
   runDeferred(id);
 }
 
@@ -184,9 +208,18 @@ function onScreenReveal(id: string): void {
 }
 
 initDeck({ onChange: onScreenCommit, onTurnStart, onReveal: onScreenReveal });
+loadScreenFonts(currentScreen);
 runDeferred(currentScreen);
 syncFxSwitch();
-if (currentScreen === "index") startSnow2D();
+
+/* The film owns the first seconds: snow and WebGL wake up after it, so
+   nothing burns frames behind the curtain. The deck itself already booted
+   underneath — deep links and the hero images are ready when it lifts. */
+void initIntro().then(() => {
+  introDone = true;
+  if (currentScreen === "index") startSnow2D();
+  scheduleEffects();
+});
 
 function scheduleEffects(): void {
   const begin = () => {
@@ -204,8 +237,6 @@ function scheduleEffects(): void {
     window.setTimeout(begin, 350);
   }
 }
-
-scheduleEffects();
 
 /* The war timeline fills in the first time its panel is visible. */
 const clock = $<HTMLElement>("[data-clock]");

@@ -1,8 +1,18 @@
-export const ROLES = ["社主", "副社主", "执事", "社众"] as const;
+export const ROLES = ["社主", "副社主", "执事", "社众", "外援"] as const;
 export type Role = (typeof ROLES)[number];
 
-export const PLAYS = ["百业战", "首领挑战", "探索收集", "闲趣生活", "货运经营", "拍照游历"] as const;
+/* 名册分两册：本社同袍（member）与受邀外援（ally）。
+   两册字段完全一致，只有这一列区别身份；外援的档位固定记作「外援」。 */
+export type MemberKind = "member" | "ally";
+export const ALLY_ROLE: Role = "外援";
+/** PVE 常玩。 */
+export const PLAY_PVE = ["百业战", "首领挑战", "探索收集", "闲趣生活", "货运经营", "拍照游历"] as const;
+/** PVP 常玩：全部取自「同游 → 止戈」的八个入口，与游戏内名称一致。 */
+export const PLAY_PVP = ["论剑", "争锋", "群策", "演武", "天下争鸣", "觉障林", "渡尘墟", "砺兵台"] as const;
+export const PLAYS = [...PLAY_PVE, ...PLAY_PVP] as const;
 export type Play = (typeof PLAYS)[number];
+export const PVP_PLAYS: readonly string[] = PLAY_PVP;
+export const isPvp = (play: string): boolean => PVP_PLAYS.includes(play);
 
 /* 武学流派：按当前版本的四门十二流收录。
    图标用「流派单字印」：每个流派一个独立的字与门色，
@@ -102,6 +112,7 @@ export function schoolFromLegacy(value: string): string {
 
 export type Member = {
   id: string;
+  kind: MemberKind;
   name: string;
   role: Role;
   school: string;
@@ -113,12 +124,15 @@ export type Member = {
   motto: string;
   /** undefined = 列表没有取这张照片；null = 没有形象照 */
   portrait?: string | null;
+  /** 240x320 缩略图；undefined = 没取，null = 没有 */
+  portraitThumb?: string | null;
   created_at?: string;
   /** 更新时间，用来给形象照做缓存版本号 */
   updatedAt?: string;
 };
 
 export type MemberDraft = {
+  kind: MemberKind;
   name: string;
   role: Role;
   school: string;
@@ -129,6 +143,7 @@ export type MemberDraft = {
   joined: string;
   motto: string;
   portrait?: string | null;
+  portraitThumb?: string | null;
 };
 
 export const isRole = (value: unknown): value is Role =>
@@ -154,6 +169,7 @@ export function normalizeMember(raw: Record<string, unknown>): Member | null {
     : schoolFromLegacy(typeof raw.weapon === "string" ? raw.weapon : "");
   return {
     id,
+    kind: raw.kind === "ally" ? "ally" : "member",
     name,
     role: isRole(raw.role) ? raw.role : "社众",
     school,
@@ -165,6 +181,9 @@ export function normalizeMember(raw: Record<string, unknown>): Member | null {
     motto: typeof raw.motto === "string" ? raw.motto : "",
     portrait: "portrait" in raw
       ? (typeof raw.portrait === "string" && raw.portrait.length > 0 ? raw.portrait : null)
+      : undefined,
+    portraitThumb: "portrait_thumb" in raw
+      ? (typeof raw.portrait_thumb === "string" && raw.portrait_thumb.length > 0 ? raw.portrait_thumb : null)
       : undefined,
     created_at: typeof raw.created_at === "string" ? raw.created_at : undefined,
     updatedAt: typeof raw.updated_at === "string" ? raw.updated_at : undefined,
@@ -200,6 +219,7 @@ export function draftProblem(draft: MemberDraft, mode: "create" | "edit"): Draft
   if (draft.motto.length > 40) return { message: "江湖签名最多 40 个字。", field: "motto" };
   if (draft.joined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(draft.joined)) return { message: "入伙年月格式不对。", field: "joined" };
   if (mode === "create" && draft.portrait && draft.portrait.length > 300000) return { message: "形象照太大，换一张小些的。", field: "portrait" };
+  if (draft.portraitThumb && draft.portraitThumb.length > 30000) return { message: "缩略图太大，重新裁一次。", field: "portrait" };
   return null;
 }
 

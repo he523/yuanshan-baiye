@@ -33,6 +33,18 @@ function canAutoplay(): boolean {
   return type !== "slow-2g" && type !== "2g" && type !== "3g";
 }
 
+type AutoplayPolicy = "allowed" | "allowed-muted" | "disallowed";
+
+/** 支持该查询的浏览器会给出策略；不支持的返回 null，继续用「先试有声、失败静音」的策略。 */
+function autoplayPolicy(): AutoplayPolicy | null {
+  const nav = navigator as Navigator & { getAutoplayPolicy?: (type: string) => AutoplayPolicy };
+  try {
+    return nav.getAutoplayPolicy?.("mediaelement") ?? null;
+  } catch {
+    return null;
+  }
+}
+
 class Ambience {
   private el: HTMLAudioElement;
   private enabled = true;
@@ -56,6 +68,7 @@ class Ambience {
     this.el = new Audio();
     this.el.loop = true;
     this.el.preload = "none";
+    this.el.muted = true;
     this.el.volume = 0;
     this.el.hidden = true;
     this.el.setAttribute("playsinline", "");
@@ -81,6 +94,10 @@ class Ambience {
     this.setupMediaSession();
     this.syncUI();
     if (!this.enabled) return;
+    /* 先把配置与 src 备好（preload=none，不拉音频字节），并把首次手势监听
+       提前挂上：用户跳过开场、点导航都算激活，不能被后面的 idle 自动播放错过。 */
+    void this.ensureSrc().catch(() => undefined);
+    if (canAutoplay()) this.armGesture();
     this.scheduleAutoplay();
   }
 
@@ -156,18 +173,24 @@ class Ambience {
     await this.startPlayback(false);
   }
 
-  private async startPlayback(resume: boolean): Promise<void> {
+  private async startPlayback(resume: boolean, gesture = false): Promise<void> {
     if (!this.enabled || this.playback === "starting") return;
     const retry = this.playback === "error" || Boolean(this.el.error);
     this.setPlayback("starting");
-    await this.ensureSrc();
+    /* 手势触发时 src 已在 init() 备好；不要再 await 配置请求，否则 play() 会晚于
+       瞬时用户激活，Safari 等浏览器仍会按自动播放拦截。 */
+    if (!this.el.getAttribute("src")) await this.ensureSrc();
     if (!this.enabled) {
       this.setPlayback("idle");
       return;
     }
     if (retry) this.el.load();
     this.el.preload = "auto";
-    this.el.muted = false;
+    const policy = autoplayPolicy();
+    /* Chrome 明确告知只能静音自动播放时，直接以 muted 起播，避免先吃一次
+       NotAllowedError 再回退；没有该 API 的浏览器仍先试有声，失败再静音。 */
+    const mutedFirst = !gesture && policy !== null && policy !== "allowed";
+    this.el.muted = mutedFirst;
     this.el.volume = 0;
     try {
       await this.el.play();
@@ -176,7 +199,14 @@ class Ambience {
         this.setPlayback("idle");
         return;
       }
-      this.markAudible(resume);
+      if (mutedFirst) {
+        this.setPlayback("muted");
+        this.syncSession("playing");
+        this.armGesture();
+        this.syncUI();
+      } else {
+        this.markAudible(resume);
+      }
       return;
     } catch (error) {
       if (!this.enabled) {
@@ -187,6 +217,14 @@ class Ambience {
         this.setPlayback("idle");
         return;
       }
+    }
+
+    /* mutedFirst 时静音起播都失败，说明浏览器连静音自动播放也不允许；
+       不再做第二次尝试，直接提示手势。 */
+    if (mutedFirst) {
+      if (this.el.error) this.fail();
+      else this.block();
+      return;
     }
 
     // 有声播放被拦：先静音把曲目跑起来，等第一次手势再开声。
@@ -240,14 +278,14 @@ class Ambience {
       this.syncUI();
       return;
     }
-    await this.startPlayback(true);
+    await this.startPlayback(true, true);
   }
 
   private toggle(): void {
     if (!this.enabled) {
       this.setEnabled(true);
       this.cueDismissed = false;
-      void this.startPlayback(true);
+      void this.startPlayback(true, true);
       return;
     }
     if (this.playback === "starting") {
@@ -351,7 +389,8 @@ class Ambience {
     const go = (event: Event): void => {
       const target = event.target;
       if (target instanceof Element && target.closest("button[data-sound], [data-sound-cue], [data-volume]")) return;
-      this.disarmGesture();
+      /* 不在手势入口立刻解绑：startPlayback 可能因上一次尝试正处于 starting
+         而直接返回，解绑会让这次用户激活白白丢掉。成功/静音/关闭路径会自行解绑。 */
       void this.unlock();
     };
     window.addEventListener("pointerdown", go, opts);
@@ -457,7 +496,7 @@ class Ambience {
       navigator.mediaSession.setActionHandler("play", () => {
         if (!this.enabled) this.setEnabled(true);
         this.cueDismissed = false;
-        void this.startPlayback(true);
+        void this.startPlayback(true, true);
       });
       navigator.mediaSession.setActionHandler("pause", () => this.setEnabled(false));
       navigator.mediaSession.setActionHandler("stop", () => this.setEnabled(false));

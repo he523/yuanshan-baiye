@@ -20,6 +20,7 @@ create table if not exists public.members (
   joined      text not null default '',
   motto       text not null default '',
   portrait    text,
+  portrait_thumb text, -- 240x320 WebP data URL；列表/影集只取这一列
   code_hash   text not null,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
@@ -28,9 +29,34 @@ create table if not exists public.members (
 -- 旧库补列：整段脚本可重复执行，不要求删表重建。
 alter table public.members add column if not exists school text not null default '';
 
+-- 外援位：kind = member（百业成员）/ ally（外援）。默认 member，旧数据自动归位。
+alter table public.members add column if not exists kind text not null default 'member';
+
+-- 缩略图：存 240x320 WebP，影集首屏只取这一列，不再下载 900px 原图。
+alter table public.members add column if not exists portrait_thumb text;
+do $$
+begin
+  alter table public.members add constraint members_portrait_thumb_check
+    check (
+      portrait_thumb is null
+      or (
+        char_length(portrait_thumb) <= 30000
+        and portrait_thumb ~ '^data:image/(webp|jpeg|png);base64,'
+      )
+    );
+exception when duplicate_object then null;
+end $$;
+do $$
+begin
+  alter table public.members add constraint members_kind_check check (kind in ('member', 'ally'));
+exception when duplicate_object then null;
+end $$;
+-- kind / school 只有个位数取值，200 行内全表扫描更快；旧库若已建过则一并清掉。
+drop index if exists public.members_kind_idx;
+
 create unique index if not exists members_name_key on public.members (lower(btrim(name)));
 create index if not exists members_created_idx on public.members (created_at);
-create index if not exists members_school_idx on public.members (school);
+drop index if exists public.members_school_idx;
 
 -- 旧「主修兵器」→「武学流派」；只用于旧数据迁移与旧客户端兜底。
 create or replace function public.school_from_weapon(p_weapon text)
@@ -100,7 +126,7 @@ create policy members_read on public.members
 
 -- 先把默认权限全部收回，再只给展示列；code_hash 永远不会出现在 API 响应里。
 revoke all on table public.members from anon, authenticated;
-grant select (id, name, role, school, weapon, power, explore, playstyle, online, joined, motto, portrait, created_at, updated_at)
+grant select (id, kind, name, role, school, weapon, power, explore, playstyle, online, joined, motto, portrait, portrait_thumb, created_at, updated_at)
   on public.members to anon, authenticated;
 
 revoke all on table public.app_config from anon, authenticated;
@@ -117,6 +143,15 @@ declare
   v_text text;
   v_num  numeric;
 begin
+  if p ? 'kind' then
+    if coalesce(p->>'kind', 'member') not in ('member', 'ally') then
+      raise exception 'BAD_KIND';
+    end if;
+    if p->>'kind' = 'ally' and coalesce(p->>'role', '') <> '外援' then
+      raise exception 'ALLY_ROLE';
+    end if;
+  end if;
+
   if (not p_partial) or p ? 'name' then
     v_text := btrim(coalesce(p->>'name', ''));
     if char_length(v_text) < 1 or char_length(v_text) > 16 then
@@ -126,7 +161,13 @@ begin
 
   if (not p_partial) or p ? 'role' then
     v_text := coalesce(p->>'role', '社众');
-    if v_text not in ('社主', '副社主', '执事', '社众') then
+    /* 「外援」不是百业职位：只在 kind=ally 时放行，成员一律走四档职位。
+       kind 缺省（老客户端编辑）时不追责，避免把已有外援卡住。 */
+    if v_text = '外援' then
+      if p ? 'kind' and p->>'kind' <> 'ally' then
+        raise exception 'BAD_ROLE';
+      end if;
+    elsif v_text not in ('社主', '副社主', '执事', '社众') then
       raise exception 'BAD_ROLE';
     end if;
   end if;
@@ -157,9 +198,11 @@ begin
     if jsonb_typeof(p->'playstyle') <> 'array' then raise exception 'BAD_PLAYSTYLE'; end if;
     if exists (
       select 1 from jsonb_array_elements_text(p->'playstyle') as t(v)
-      where v not in ('百业战', '首领挑战', '探索收集', '闲趣生活', '货运经营', '拍照游历')
+      -- PVE 六项 + PVP 四项；新增标签必须同步 src/modules/members/model.ts 的 PLAYS。
+      where v not in ('百业战', '首领挑战', '探索收集', '闲趣生活', '货运经营', '拍照游历',
+                      '论剑', '争锋', '群策', '演武', '天下争鸣', '觉障林', '渡尘墟', '砺兵台')
     ) then raise exception 'BAD_PLAYSTYLE'; end if;
-    if jsonb_array_length(p->'playstyle') > 6 then raise exception 'BAD_PLAYSTYLE'; end if;
+    if jsonb_array_length(p->'playstyle') > 14 then raise exception 'BAD_PLAYSTYLE'; end if;
   end if;
 
   if p ? 'online' and char_length(coalesce(p->>'online', '')) > 12 then
@@ -184,6 +227,14 @@ begin
       if v_text !~ '^data:image/(webp|jpeg|png);base64,' then raise exception 'BAD_PORTRAIT'; end if;
     end if;
   end if;
+
+  if p ? 'portrait_thumb' then
+    v_text := nullif(p->>'portrait_thumb', '');
+    if v_text is not null then
+      if char_length(v_text) > 30000 then raise exception 'BAD_PORTRAIT_THUMB'; end if;
+      if v_text !~ '^data:image/(webp|jpeg|png);base64,' then raise exception 'BAD_PORTRAIT_THUMB'; end if;
+    end if;
+  end if;
 end $$;
 
 -- ------------------------------------------------------------
@@ -204,6 +255,7 @@ declare
   v_gate text;
   v_count integer;
   v_portrait text;
+  v_portrait_thumb text;
   v_play text[];
 begin
   if p_code is null or char_length(p_code) < 6 or char_length(p_code) > 32 then
@@ -226,12 +278,14 @@ begin
   select coalesce(array_agg(v), '{}') into v_play
     from jsonb_array_elements_text(coalesce(p_payload->'playstyle', '[]'::jsonb)) as t(v);
   v_portrait := nullif(p_payload->>'portrait', '');
+  v_portrait_thumb := nullif(p_payload->>'portrait_thumb', '');
 
   begin
-    insert into public.members (name, role, school, weapon, power, explore, playstyle, online, joined, motto, portrait, code_hash)
+    insert into public.members (name, kind, role, school, weapon, power, explore, playstyle, online, joined, motto, portrait, portrait_thumb, code_hash)
     values (
       btrim(p_payload->>'name'),
-      coalesce(p_payload->>'role', '社众'),
+      case when p_payload->>'kind' = 'ally' then 'ally' else 'member' end,
+      case when p_payload->>'kind' = 'ally' then '外援' else coalesce(p_payload->>'role', '社众') end,
       coalesce(nullif(btrim(p_payload->>'school'), ''), public.school_from_weapon(p_payload->>'weapon')),
       coalesce(p_payload->>'weapon', ''),
       coalesce((p_payload->>'power')::integer, 0),
@@ -241,6 +295,7 @@ begin
       btrim(coalesce(p_payload->>'joined', '')),
       coalesce(p_payload->>'motto', ''),
       v_portrait,
+      v_portrait_thumb,
       extensions.crypt(p_code, extensions.gen_salt('bf', 10))
     )
     returning id into v_id;
@@ -279,7 +334,8 @@ begin
   begin
     update public.members set
       name      = case when p_payload ? 'name'      then btrim(p_payload->>'name') else name end,
-      role      = case when p_payload ? 'role'      then p_payload->>'role' else role end,
+      kind      = case when p_payload ? 'kind' then (case when p_payload->>'kind' = 'ally' then 'ally' else 'member' end) else kind end,
+      role      = case when p_payload ? 'kind' and p_payload->>'kind' = 'ally' then '外援' when p_payload ? 'role'      then p_payload->>'role' else role end,
       school    = case when p_payload ? 'school'    then coalesce(p_payload->>'school', '')
                        when p_payload ? 'weapon'    then public.school_from_weapon(p_payload->>'weapon')
                        else school end,
@@ -293,6 +349,7 @@ begin
       joined    = case when p_payload ? 'joined'    then btrim(coalesce(p_payload->>'joined', '')) else joined end,
       motto     = case when p_payload ? 'motto'     then coalesce(p_payload->>'motto', '') else motto end,
       portrait  = case when p_payload ? 'portrait'  then nullif(p_payload->>'portrait', '') else portrait end,
+      portrait_thumb = case when p_payload ? 'portrait_thumb' then nullif(p_payload->>'portrait_thumb', '') else portrait_thumb end,
       updated_at = now()
     where id = p_id;
   exception when unique_violation then
@@ -352,5 +409,6 @@ grant execute on function public.member_delete(uuid, text, text) to anon, authen
 -- delete from public.app_config where key = 'guild_code_hash';
 
 comment on table public.members is '远山百业 · 同袍录；写入只经 member_create / member_update / member_delete';
+comment on column public.members.kind is 'member=百业成员，ally=外援；外援与成员共用同一套字段与校验';
 comment on column public.members.school is '武学流派，最多两个，用 + 号连接（十二流派白名单）；旧 weapon 列仅作兼容';
 comment on column public.members.code_hash is '本人密语 bcrypt 哈希，永不下发给前端';

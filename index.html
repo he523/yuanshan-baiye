@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" class="no-js">
+<html lang="zh-CN" class="no-js is-intro">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -19,6 +19,19 @@
 <link rel="preload" as="image" type="image/webp" href="./media/hero-mountains-1440.webp" imagesrcset="./media/hero-mountains-960.webp 960w, ./media/hero-mountains-1440.webp 1440w, ./media/hero-mountains-1920.webp 1920w" imagesizes="100vw" media="(min-width: 901px)" fetchpriority="high" />
 <link rel="preload" as="image" type="image/webp" href="./media/portrait-720.webp" imagesrcset="./media/portrait-720.webp 720w, ./media/portrait-1080.webp 1080w" imagesizes="100vw" media="(max-width: 900px)" fetchpriority="high" />
 <script>
+  /* 同一会话只看一次开场；深链直接去目标页，别让影片挡路。
+     这段必须在首屏绘制前跑：回头客不该先看到一块黑幕再等模块加载。 */
+  (() => {
+    try {
+      const hash = location.hash.replace("#", "");
+      if (sessionStorage.getItem("ys-intro-seen") === "1" || (hash && hash !== "index")) {
+        document.documentElement.dataset.introSkip = "1";
+        document.documentElement.classList.remove("is-intro");
+      }
+    } catch { /* 隐私模式：照常放 */ }
+  })();
+</script>
+<script>
   (() => {
     try {
       const saved = localStorage.getItem("ys-fx");
@@ -31,9 +44,21 @@
 <link rel="stylesheet" href="/src/styles/index.css" />
 <script>document.documentElement.classList.replace("no-js","js")</script>
 <script type="module" src="/src/main.ts"></script>
-<noscript><style>[data-reveal]{opacity:1!important;transform:none!important}[data-split] .ch{opacity:1!important;transform:none!important}</style></noscript>
+<noscript><style>[data-reveal]{opacity:1!important;transform:none!important}[data-split] .ch{opacity:1!important;transform:none!important}html.is-intro .head,html.is-intro .deck{opacity:1!important}.intro{display:none!important}</style></noscript>
 </head>
 <body id="top">
+<div class="intro" data-intro role="dialog" aria-modal="true" aria-label="开场影片">
+  <div class="intro__bed" aria-hidden="true"></div>
+  <div class="intro__media" aria-hidden="true">
+    <video class="intro__video" data-intro-video muted playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
+  </div>
+  <div class="intro__scrim" aria-hidden="true"></div>
+  <div class="intro__foot">
+    <p class="intro__mark"><i aria-hidden="true"></i>远山 · 燕云十六声百业</p>
+    <button class="intro__skip" type="button" data-intro-skip>跳过开场 <span aria-hidden="true">→</span></button>
+  </div>
+  <div class="intro__bar" aria-hidden="true"><i></i></div>
+</div>
 <a class="skip" href="#main">跳到内容</a>
 <div class="grain" aria-hidden="true"></div>
 <div class="soundcue" data-sound-cue hidden>
@@ -319,6 +344,16 @@
           <button class="pbtn" type="button" data-empty-add>登记第一笔</button>
         </div>
       </div>
+
+      <section class="roster-ally" data-ally-section aria-labelledby="ally-title" hidden>
+        <header class="roster-ally__head">
+          <h3 class="roster-ally__title" id="ally-title">客位<span>外援</span><b data-ally-count>0</b></h3>
+          <p class="roster-ally__note" data-ally-note>不问出处，只记这一程同行。</p>
+          <button class="pbtn pbtn--quiet roster-ally__add" type="button" data-ally-add><span>外援登记</span><i aria-hidden="true">＋</i></button>
+        </header>
+        <ul class="roster roster--ally" data-roster-ally role="list" aria-label="外援名册"></ul>
+        <p class="roster-ally__empty" data-ally-empty hidden>还没有外援登记。见到愿意搭把手的同袍，替 TA 留一笔。</p>
+      </section>
     </div>
   </div>
   <div class="screen__ghost" aria-hidden="true">ROSTER</div>
@@ -488,7 +523,7 @@
             <li><b>壹</b><p>在游戏内搜索百业「远山」，或让社主、执事递一封引荐。</p></li>
             <li><b>贰</b><p>到<a href="#roster" data-nav="roster">同袍录</a>点「登名入册」，写下角色名、武学流派与一句签名。</p></li>
             <li><b>叁</b><p>记住自己的密语——改页、除名都靠它。密语只存哈希，丢了只能请执事重置。</p></li>
-            <li><b>肆</b><p>入社后不必报战力、不必天天在线。先来艳湖边上打个招呼。</p></li>
+            <li><b>肆</b><p>入社后不必报战力、不必天天在线。先来百业驻地打个招呼。</p></li>
           </ol>
           <a class="linkbtn" href="#roster" data-nav="roster"><span>去登名</span><i aria-hidden="true">→</i></a>
         </div>
@@ -512,10 +547,11 @@
         </button>
         <div class="card__body" id="card-body-2">
           <ul class="timetable">
-            <li><b>周一</b><span>百业战集结 · 20:30 艳湖码头</span></li>
-            <li><b>周三</b><span>侠境开荒 · 缺人就在群里喊一声</span></li>
-            <li><b>周五</b><span>闲趣茶会 · 钓鱼、拍照、发呆</span></li>
-            <li><b>周末</b><span>货运跑商 · 自由组队，不点名</span></li>
+            <li><b>每日</b><span>晚九点开始百业派对</span></li>
+            <li><b>周三、周五</b><span>20:30-21:30破军杀将</span></li>
+            <li><b>周二、周四</b><span>20:30-21:30一决高下</span></li>
+            <li><b>周六，周日</b><span>20:30百业战</span></li>
+            <li><b>每周一、三、六</b><span>21：10双侠境</span></li>
           </ul>
           <p class="card__note">课表只是借口。人到了，打什么都行。</p>
           <a class="linkbtn" href="#intel" data-nav="intel"><span>看完整课表</span><i aria-hidden="true">→</i></a>
@@ -596,7 +632,7 @@
       </div>
     </div>
     <div class="mdialog__body">
-      <p class="mdialog__kicker"><span data-member-role>社众</span><span data-member-school>流派未录</span></p>
+      <p class="mdialog__kicker"><span class="mdialog__kind" data-member-kind hidden>外援</span><span data-member-role>社众</span><span data-member-school>流派未录</span></p>
       <h2 class="mdialog__name" id="member-name" data-member-name>同袍</h2>
       <p class="mdialog__motto" data-member-motto></p>
       <dl class="mdialog__stats">
@@ -641,14 +677,16 @@
           <input type="text" name="name" maxlength="16" autocomplete="off" placeholder="游戏内角色名" required />
         </label>
         <label class="field">
-          <span class="field__label">百业职位</span>
+          <span class="field__label" data-role-label>百业职位</span>
           <select name="role">
             <option value="社众" selected>社众</option>
             <option value="执事">执事</option>
             <option value="副社主">副社主</option>
             <option value="社主">社主</option>
+            <option value="外援" data-ally-role hidden>外援</option>
           </select>
         </label>
+        <input type="hidden" name="kind" value="member" data-form-kind />
         <div class="field field--span">
           <span class="field__label">武学流派<em>可选 · 双选</em></span>
           <div class="schools" data-school-grid role="group" aria-label="武学流派，最多选两个"></div>
@@ -691,6 +729,15 @@
             <label class="pick"><input type="checkbox" name="playstyle" value="闲趣生活" /><span>闲趣生活</span></label>
             <label class="pick"><input type="checkbox" name="playstyle" value="货运经营" /><span>货运经营</span></label>
             <label class="pick"><input type="checkbox" name="playstyle" value="拍照游历" /><span>拍照游历</span></label>
+            <span class="picks__label">PVP 对抗</span>
+            <label class="pick"><input type="checkbox" name="playstyle" value="论剑" /><span>论剑</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="争锋" /><span>争锋</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="群策" /><span>群策</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="演武" /><span>演武</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="天下争鸣" /><span>天下争鸣</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="觉障林" /><span>觉障林</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="渡尘墟" /><span>渡尘墟</span></label>
+            <label class="pick"><input type="checkbox" name="playstyle" value="砺兵台" /><span>砺兵台</span></label>
           </div>
         </div>
         <div class="field field--span">
@@ -700,8 +747,9 @@
             <div class="upload__ctrl">
               <input type="file" accept="image/*" data-portrait-file hidden />
               <button class="pbtn pbtn--quiet" type="button" data-portrait-pick>选一张</button>
+              <button class="pbtn pbtn--quiet" type="button" data-portrait-recrop hidden>重裁</button>
               <button class="pbtn pbtn--quiet" type="button" data-portrait-clear hidden>撤下</button>
-              <p class="upload__hint">会压到 900px 以内再上传，不存原图。</p>
+              <p class="upload__hint">选中后可拖动裁切，压到 900×1200 再上传，不存原图。</p>
             </div>
           </div>
         </div>

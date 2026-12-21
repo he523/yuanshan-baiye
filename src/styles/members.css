@@ -698,8 +698,8 @@ button.school-pick {
 .upload__preview {
   display: grid;
   place-items: center;
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 122px;
   margin: 0;
   overflow: hidden;
   border: 1px dashed rgba(30, 27, 22, 0.26);
@@ -828,7 +828,112 @@ button.school-pick {
 @media (max-width: 480px) {
   .mdialog__portrait { width: 96px; }
   .mdialog__mono { font-size: 3.4rem; }
-  .upload__preview { width: 80px; height: 80px; }
+  .upload__preview { width: 76px; height: 101px; }
   .mform__divider em { display: none; }
   .roster__actions .pbtn { padding-inline: 12px; }
+}
+
+
+/* ---------------- 形象照裁切 ---------------- */
+.crop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: rgba(9, 8, 7, 0.88);
+  backdrop-filter: blur(4px);
+}
+.crop::backdrop { background: rgba(9, 8, 7, 0.35); }
+.crop__panel {
+  width: min(352px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+  padding: 18px 18px 14px;
+  background: #17140f;
+  border: 1px solid rgba(198, 160, 92, 0.34);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.62);
+}
+.crop__kicker {
+  margin: 0 0 10px;
+  font-size: 0.62rem;
+  letter-spacing: 0.26em;
+  color: rgba(198, 160, 92, 0.88);
+}
+.crop__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 320 / 420;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #0e0c0a;
+  border: 1px solid rgba(255, 246, 232, 0.12);
+  cursor: grab;
+  touch-action: none;
+}
+.crop__stage:active { cursor: grabbing; }
+.crop__canvas { display: block; width: 100%; height: 100%; }
+.crop__grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 246, 232, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 246, 232, 0.14) 1px, transparent 1px);
+  background-size: 100% 33.3333%, 33.3333% 100%;
+}
+.crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: rgba(245, 237, 224, 0.62);
+}
+.crop__zoom input { flex: 1; accent-color: #c6a05c; }
+.crop__hint {
+  margin: 10px 0 0;
+  font-size: 0.66rem;
+  line-height: 1.7;
+  color: rgba(245, 237, 224, 0.46);
+}
+.crop__acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.crop__btn {
+  padding: 8px 16px;
+  font-family: var(--font-cn);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  color: rgba(245, 237, 224, 0.8);
+  background: transparent;
+  border: 1px solid rgba(255, 246, 232, 0.18);
+  cursor: pointer;
+}
+.crop__btn:hover { border-color: rgba(198, 160, 92, 0.6); color: #f6efe2; }
+.crop__btn--go {
+  border-color: rgba(198, 160, 92, 0.7);
+  background: rgba(198, 160, 92, 0.16);
+  color: #f2e4c8;
+}
+.crop-open { overflow: hidden; }
+@media (max-width: 720px) {
+  .crop__panel { padding: 14px 14px 12px; }
+  .crop__stage { width: min(300px, 84vw); }
+}
+
+/* 「PVP 对抗」分组标签：独占一行，当作小节题头。 */
+.picks__label {
+  flex: 0 0 100%;
+  margin: 0;
+  padding: 6px 0 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  color: rgba(198, 160, 92, 0.82);
 }

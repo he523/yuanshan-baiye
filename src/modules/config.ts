@@ -12,7 +12,7 @@ export function loadSiteConfig(): Promise<SiteConfig> {
   if (!pending) {
     pending = (async (): Promise<SiteConfig> => {
       try {
-        const response = await fetch(new URL("config.json", document.baseURI).href, { cache: "no-store" });
+        const response = await fetch(new URL("config.json", document.baseURI).href, { cache: "no-cache" });
         if (!response.ok) return EMPTY;
         const body: unknown = await response.json();
         if (!body || typeof body !== "object") return EMPTY;

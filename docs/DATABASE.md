@@ -43,6 +43,8 @@
 >
 > **双选兼容**：旧库若仍按单流派校验，双选写入会先收到 `BAD_SCHOOL`，前端自动退回只写 `weapon`（`school` 置空）；读取端会从 `weapon` 里的 `" + "` 串还原双选。重跑本脚本后则直接写 `school`。
 >
+> **外援**：`kind` 列区分 `member` / `ally`，写入走同一个 `member_create` / `member_update`（两者都已接受 `kind`）。旧界面不传 `kind` 时默认 `member`，互不影响。
+
 > **从旧版升级**（表里已有 `weapon`「主修兵器」）：直接重跑整段脚本。它会 `add column if not exists school`，按旧兵器映射回填十二流派，保留 `weapon` 列给旧客户端；新写入会同时写 `school` 与 `weapon`，新界面优先读 `school`，旧库自动回退 `weapon`。
 
 ### 3. 取两个公开参数
@@ -143,15 +145,17 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | --- | --- |
 | `id` | uuid，主键 |
 | `name` | 角色名，1–16 字，忽略首尾空格后唯一 |
-| `role` | 社主 / 副社主 / 执事 / 社众 |
+| `role` | 社主 / 副社主 / 执事 / 社众；外援固定为「外援」（仅 `kind='ally'` 时允许，成员写「外援」会被 `BAD_ROLE` 拒绝） |
 | `school` | 武学流派，最多两个，用 `" + "` 连接（如 `鸣金·虹 + 裂石·钧`）；每个都必须在十二流派白名单内；可留空，写错会被 `BAD_SCHOOL` 拒绝 |
 | `weapon` | 旧版主修兵器兼容列，最多 12 字；新界面同时写入 `school` 与 `weapon`，双选时也写 `" + "` 连接值 |
+| `kind` | `member`（百业成员，默认）/ `ally`（外援）。外援与成员共用本表与全部字段，只有 `kind` 不同；名册按它分成「在册的人」与「客位 · 外援」两块展示，外援不计入成员总数。缺这一列时前端会隐藏外援区并提示重跑 schema |
 | `power` / `explore` | 武学造诣 / 探索造诣，0–99999 |
-| `playstyle` | 常玩标签数组，最多 6 个 |
+| `playstyle` | 常玩标签数组，最多 14 个：PVE 六项（百业战 / 首领挑战 / 探索收集 / 闲趣生活 / 货运经营 / 拍照游历）+ PVP 八项（论剑 / 争锋 / 群策 / 演武 / 天下争鸣 / 觉障林 / 渡尘墟 / 砺兵台） |
 | `online` | 常在线时段，最多 12 字 |
 | `joined` | 入伙年月，`YYYY-MM`，可空 |
 | `motto` | 江湖签名，最多 40 字 |
-| `portrait` | 形象照，WebP/JPEG/PNG data URL，≤300000 字符；空为未上传 |
+| `portrait` | 形象照原图，WebP/JPEG/PNG data URL，≤300000 字符；空为未上传 |
+| `portrait_thumb` | 240×320 WebP 缩略图 data URL，≤30000 字符；卡面/影集优先读它，空时回退 `portrait`。旧库没有该列时前端自动回退，不影响读取 |
 | `code_hash` | 本人密语 bcrypt；**不在公开读取列里** |
 | `created_at` / `updated_at` | 时间戳 |
 
@@ -173,7 +177,7 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 
 - 名册字段与形象照**对任何拿到站点地址的人公开可读**；不要让同袍上传真实姓名、联系方式或含隐私的截图。
 - 不收集邮箱、手机号、IP；没有第三方统计脚本。
-- 形象照以 data URL 存在数据库里，会随公开查询返回（列表不取，打开详情才取）。单张上限就是为此设的。
+- 形象照以 data URL 存在数据库里，会随公开查询返回；列表只取 id 判断谁有照片，卡面与影集按可见性和缓存批量取，详情才取原图。单张上限就是为此设的。
 - 建议开启百业暗号，减少无关人员写入；它挡的是「不知道暗号的人」，不是专业攻击者。
 
 ### 备份与清理
@@ -198,6 +202,7 @@ Supabase 免费项目连续 7 天没有请求会被暂停，恢复要在控制�
 | 忘记密语 | 数据库里只有 bcrypt 哈希，找不回。只能请社主删掉这一行，重新登记。 |
 | 免费项目被暂停 | 控制台点 **Restore project**；之后靠 keepalive 保持。 |
 | 页面报 `42703` / `column members.school does not exist` | 线上还是旧库：到 SQL Editor 重跑整段 `schema.sql`，会自动补列并回填。 |
+| 名册页外援区不显示、提示「这一库还没有外援位」 | 线上库缺 `kind` 列：到 SQL Editor 重跑整段 `schema.sql`（`add column if not exists kind`，自动回填为 `member`）。控制台里那条 `400` 也是同一次探测。 |
 | 想换 Supabase 项目 | 新项目跑一遍 schema，改 `config.json` 的 URL/key，重新部署。旧数据先导出 CSV。 |
 
 ---
@@ -262,3 +267,29 @@ update public.members
    set school = btrim(weapon)
  where coalesce(school, '') = '' and weapon like '%·%';
 ~~~
+
+## 运维：补缩略图列（portrait_thumb）
+
+线上库若还没有 `portrait_thumb`，影集与卡面会继续用 900px 原图，功能不受影响，只是流量偏大。补列与回填步骤：
+
+1. SQL Editor 执行 `supabase/migrations/20261221_portrait_thumb.sql`（可重复执行；同时会删掉两个无查询使用的旧索引）。
+2. 在本机用 service_role 跑回填（**不要**把 service_role 放进前端）：
+
+~~~powershell
+$env:SUPABASE_URL="https://zmjgwrbijksrfgibbzgc.supabase.co"
+$env:SUPABASE_SERVICE_ROLE_KEY="<service_role key>"
+python -m pip install pillow
+python scripts/backfill_portrait_thumbs.py --dry-run
+python scripts/backfill_portrait_thumbs.py
+~~~
+
+3. 验收：
+
+~~~sql
+select count(*) as total,
+       count(*) filter (where portrait_thumb is not null) as with_thumb,
+       pg_size_pretty(avg(pg_column_size(portrait_thumb))::bigint) as avg_thumb
+  from public.members;
+~~~
+
+4. 刷新影集，Network 过滤 `portrait_thumb`：20 张合计应约 130–150KB；详情灯箱仍请求 `portrait` 原图。

@@ -208,7 +208,7 @@
 .timetable { display: flex; flex-direction: column; }
 .timetable li {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: minmax(52px, auto) minmax(0, 1fr);
   gap: 12px;
   align-items: baseline;
   padding: 6px 0;
